@@ -119,10 +119,13 @@ public class ApiController {
 
             userLogService.logEvent(savedUser.getId(), "REGISTRATION_SUCCESS", clientIp, userAgent);
 
+            String baseUrl = getBaseUrl(httpRequest);
+            String activationUrl = baseUrl + "/activate/activate.html?token=" + rawToken + "&email=" + savedUser.getEmail();
+
             System.out.println("-------------------------------------------------------------");
             System.out.println("DELIVERY CONFIRMED: Activation link sent to " + savedUser.getEmail());
             // Updated link to /activate:
-            System.out.println("Link: https://localhost:8443/activate/activate.html?token=" + rawToken + "&email=" + savedUser.getEmail());
+            System.out.println("Link: " + activationUrl);
             System.out.println("-------------------------------------------------------------");
 
             return ResponseEntity.ok("Registration successful! Check your email to activate your account.");
@@ -213,10 +216,13 @@ public class ApiController {
 
                 userLogService.logEvent(user.getId(), "ACTIVATION_TOKEN_RESENT", clientIp, userAgent);
 
+                String baseUrl = getBaseUrl(httpRequest);
+                String activationUrl = baseUrl + "/activate/activate.html?token=" + rawToken + "&email=" + user.getEmail();
+
                 System.out.println("-------------------------------------------------------------");
                 System.out.println("NEW ACTIVATION LINK GENERATED (RESEND):");
                 System.out.println("Email: " + user.getEmail());
-                System.out.println("Link:  https://localhost:8443/activate/activate.html?token=" + rawToken + "&email=" + user.getEmail());
+                System.out.println("Link: " + activationUrl);
                 System.out.println("-------------------------------------------------------------");
             }
         }
@@ -478,10 +484,13 @@ public class ApiController {
         // Step 13: Audit log
         userLogService.logEvent(user.getId(), "PASSWORD_RESET_REQUESTED", clientIp, userAgent);
 
+        String baseUrl = getBaseUrl(httpRequest);
+        String resetUrl = baseUrl + "/reset/reset.html?token=" + rawResetToken + "&email=" + user.getEmail();
+
         // Steps 14 & 15: Simulate Email Dispatch to console
         System.out.println("-------------------------------------------------------------");
         System.out.println("PASSWORD RESET EMAIL DISPATCHED to: " + user.getEmail());
-        System.out.println("Link: https://localhost:8443/reset/reset.html?token=" + rawResetToken + "&email=" + user.getEmail());
+        System.out.println("Link: " + resetUrl);
         System.out.println("-------------------------------------------------------------");
 
         // Steps 16 & 17: Return exact same generic HTTP 200 OK
@@ -604,6 +613,18 @@ public class ApiController {
 
         // Return the URL so the dashboard can redirect the user
         return ResponseEntity.ok(resetUrl);
+    }
+
+    private String getBaseUrl(HttpServletRequest request) {
+        String scheme = request.getScheme();       // "https" or "http"
+        String serverName = request.getServerName(); // "localhost", "192.168.x.x", or Tailscale domain
+        int serverPort = request.getServerPort();     // e.g. 8443
+
+        // Omit standard ports 80 and 443 for cleaner URLs if proxied
+        if ((scheme.equals("http") && serverPort == 80) || (scheme.equals("https") && serverPort == 443)) {
+            return scheme + "://" + serverName;
+        }
+        return scheme + "://" + serverName + ":" + serverPort;
     }
 
 }

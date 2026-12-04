@@ -108,5 +108,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         output.textContent = message;
         output.style.borderColor = 'var(--error)';
         output.style.color = 'var(--error)';
+        setMood(false);
+        const logo = document.querySelector('.brand-logo');
+        if (logo) {
+            logo.src = '/sad.ico';
+            logo.classList.add('sad-shake');
+            setTimeout(() => logo.classList.remove('sad-shake'), 400);
+        }
+    }
+
+    // Switches between Happy (: ) ) and Sad (: ( )
+    function setMood(isHappy) {
+        const logo = document.querySelector('.brand-logo');
+        if (logo) {
+            logo.src = isHappy ? '/favicon.ico' : '/sad.ico';
+        }
     }
 });

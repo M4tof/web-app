@@ -135,4 +135,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     function escapeHtml(str) {
         return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
     }
+
+    // Switches between Happy (: ) ) and Sad (: ( )
+    function setMood(isHappy) {
+        const logo = document.querySelector('.brand-logo');
+        if (logo) {
+            logo.src = isHappy ? '/favicon.ico' : '/sad.ico';
+        }
+    }
 });

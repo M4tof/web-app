@@ -66,4 +66,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             window.location.href = '/loggin/loggin.html';
         });
     }
+
+    // Switches between Happy (: ) ) and Sad (: ( )
+    function setMood(isHappy) {
+        const logo = document.querySelector('.brand-logo');
+        if (logo) {
+            logo.src = isHappy ? '/favicon.ico' : '/sad.ico';
+        }
+    }
 });
