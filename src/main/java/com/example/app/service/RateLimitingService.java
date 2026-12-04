@@ -1,4 +1,4 @@
-package com.example.app.registration;
+package com.example.app.service;
 
 import org.springframework.stereotype.Service;
 
@@ -30,29 +30,22 @@ public class RateLimitingService {
      * Checks rate limits for both the composite (IP + User-Agent) and the entire IP.
      * @return 0 if allowed; or remaining penalty seconds if blocked.
      */
-    public synchronized long checkRateLimit(String ip, String userAgent) {
+    public synchronized long checkRateLimit(String action, String ip, String userAgent) {
         Instant now = Instant.now();
 
-        // Safe User-Agent fallback + hash to keep memory keys small
         String uaHash = (userAgent != null) ? Integer.toHexString(userAgent.hashCode()) : "unknown";
-        String deviceKey = ip + "#" + uaHash;
-        String globalIpKey = "GLOBAL#" + ip;
 
-        // Check 1: Is this specific device/browser over the limit?
+        // Prefix with the action name so LOGIN and REGISTER never interfere with each other!
+        String deviceKey = action + "#" + ip + "#" + uaHash;
+        String globalIpKey = action + "#GLOBAL#" + ip;
+
         long deviceBlock = checkBucket(deviceKey, MAX_DEVICE_ATTEMPTS, now);
-        if (deviceBlock > 0) {
-            System.out.println("RATE LIMIT (DEVICE): Blocked " + deviceKey + " for " + deviceBlock + "s");
-            return deviceBlock;
-        }
+        if (deviceBlock > 0) return deviceBlock;
 
-        // Check 2: Is the entire IP hammering the server (bot rotating User-Agents)?
         long globalBlock = checkBucket(globalIpKey, MAX_GLOBAL_IP_ATTEMPTS, now);
-        if (globalBlock > 0) {
-            System.out.println("RATE LIMIT (GLOBAL IP): Flood detected from IP [" + ip + "]. Blocked for " + globalBlock + "s");
-            return globalBlock;
-        }
+        if (globalBlock > 0) return globalBlock;
 
-        return 0; // Allowed
+        return 0;
     }
 
     private long checkBucket(String key, int maxAttempts, Instant now) {

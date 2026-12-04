@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset Password</title>
+    <link rel="stylesheet" href="/register/register.css">
+    <script src="forgot.js" defer></script>
+</head>
+<body>
+
+<header class="banner">
+    <a href="/index.html" class="brand-home" title="Return to Home">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo">
+    </a>
+    <h1>Password Reset</h1>
+    <p>Recover access to your account</p>
+</header>
+
+<main class="container">
+    <section class="card">
+        <form id="reset-request-form" novalidate>
+            <div class="form-group">
+                <label for="emailInput">Registered Email</label>
+                <input
+                        type="email"
+                        id="emailInput"
+                        placeholder="name.lastname@address.com"
+                        required
+                >
+            </div>
+
+            <button type="submit" id="submitBtn">Send Reset Link</button>
+        </form>
+
+        <div style="text-align: center; margin-top: 1.25rem;">
+            <a href="/loggin/loggin.html" style="color: var(--primary); font-size: 0.9rem; text-decoration: none;">
+                ← Back to Sign In
+            </a>
+        </div>
+    </section>
+
+    <!-- Status Card -->
+    <section class="card">
+        <h2>Status</h2>
+        <div id="output" class="output-box">
+            Enter your email to request a reset link.
+        </div>
+    </section>
+</main>
+
+<!-- Shared Captcha Modal -->
+<div id="captcha-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+        <h3>Human Verification</h3>
+        <p id="captcha-prompt">Loading challenge...</p>
+
+        <div class="captcha-img-container">
+            <img id="captcha-img" alt="Captcha" src="" />
+            <button type="button" id="captcha-reload-btn" title="Get new image">↻</button>
+        </div>
+
+        <div class="form-group">
+            <input type="number" id="captcha-input" min="1" max="9" placeholder="Enter count (1-9)" autocomplete="off">
+            <span id="captcha-error" class="error-msg"></span>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" id="captcha-cancel-btn" class="btn-secondary">Cancel</button>
+            <button type="button" id="captcha-confirm-btn" class="btn-primary">Verify & Send</button>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

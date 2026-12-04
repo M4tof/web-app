@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Sign In</title>
+    <link rel="stylesheet" href="../register/register.css">
+    <script src="loggin.js" defer></script>
+</head>
+<body>
+
+<header class="banner">
+    <a href="/index.html" class="brand-home" title="Return to Home">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo">
+    </a>
+    <h1>User Login</h1>
+    <p>Sign in to your account</p>
+</header>
+
+<main class="container">
+    <section class="card">
+        <form id="login-form" novalidate>
+
+            <!-- Email -->
+            <div class="form-group">
+                <label for="emailInput">Email</label>
+                <input
+                        type="email"
+                        id="emailInput"
+                        name="email"
+                        placeholder="name.lastname@address.com"
+                        required
+                >
+            </div>
+
+            <!-- Password with Show/Hide toggle -->
+            <div class="form-group">
+                <label for="passwordInput">Password</label>
+                <div class="password-wrapper">
+                    <input
+                            type="password"
+                            id="passwordInput"
+                            name="password"
+                            placeholder="Enter your password"
+                            required
+                    >
+                    <button type="button" class="toggle-btn" data-target="passwordInput">Show</button>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+                <a href="/reset/forgot.html" style="color: var(--primary); font-size: 0.85rem; text-decoration: none;">Forgot password?</a>
+            </div>
+
+            <button type="submit" id="loginBtn">Sign In</button>
+        </form>
+    </section>
+
+    <!-- Response / Status Box -->
+    <section class="card">
+        <h2>Status</h2>
+        <div id="output" class="output-box">
+            Waiting for sign in...
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

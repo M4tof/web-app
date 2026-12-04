@@ -1,5 +1,7 @@
-package com.example.app;
+package com.example.app.service;
 
+import com.example.app.entity.UserLog;
+import com.example.app.repository.UserLogRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;

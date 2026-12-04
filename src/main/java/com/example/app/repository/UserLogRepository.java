@@ -1,5 +1,6 @@
-package com.example.app;
+package com.example.app.repository;
 
+import com.example.app.entity.UserLog;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 

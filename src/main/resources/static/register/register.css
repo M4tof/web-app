@@ -314,3 +314,25 @@ button[type="submit"]:hover {
 .btn-primary:hover {
     background-color: var(--primary-hover);
 }
+
+.brand-home {
+    display: inline-block;
+    margin-bottom: 0.75rem;
+    text-decoration: none;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.brand-home:hover {
+    transform: scale(1.1);
+    opacity: 0.9;
+}
+
+.banner a img,
+.brand-logo {
+    width: 64px !important;
+    height: 64px !important;
+    max-width: 64px !important;
+    max-height: 64px !important;
+    object-fit: contain;
+    border-radius: 8px;
+}

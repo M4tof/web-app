@@ -1,4 +1,4 @@
-package com.example.app;
+package com.example.app.entity;
 
 import jakarta.persistence.*;
 import java.time.Instant;
@@ -30,6 +30,21 @@ public class User {
     @Column(name = "created_at")
     private Instant createdAt = Instant.now();
 
+    @Column(name = "failed_login_attempts", nullable = false)
+    private int failedLoginAttempts = 0;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
+    @Column(name = "is_2fa_enabled", nullable = false)
+    private boolean is2faEnabled = false;
+
+    @Column(name = "reset_token_hash", length = 64)
+    private String resetTokenHash;
+
+    @Column(name = "reset_expires_at")
+    private Instant resetExpiresAt;
+
     // Default constructor required by JPA
     public User() {}
 
@@ -54,4 +69,14 @@ public class User {
     public void setActivationExpiresAt(Instant activationExpiresAt) {
         this.activationExpiresAt = activationExpiresAt;
     }
+    public int getFailedLoginAttempts() { return failedLoginAttempts; }
+    public void setFailedLoginAttempts(int failedLoginAttempts) { this.failedLoginAttempts = failedLoginAttempts; }
+    public Instant getLockedUntil() { return lockedUntil; }
+    public void setLockedUntil(Instant lockedUntil) { this.lockedUntil = lockedUntil; }
+    public boolean is2faEnabled() { return is2faEnabled; }
+    public void set2faEnabled(boolean is2faEnabled) { this.is2faEnabled = is2faEnabled; }
+    public String getResetTokenHash() { return resetTokenHash; }
+    public void setResetTokenHash(String resetTokenHash) { this.resetTokenHash = resetTokenHash; }
+    public Instant getResetExpiresAt() { return resetExpiresAt; }
+    public void setResetExpiresAt(Instant resetExpiresAt) { this.resetExpiresAt = resetExpiresAt; }
 }

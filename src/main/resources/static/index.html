@@ -3,26 +3,60 @@
 <head>
     <meta charset="UTF-8">
     <title>Home</title>
+    <link rel="stylesheet" href="/register/register.css">
     <style>
-        /* Optional: make link look like a nice button */
+        .nav-card {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            align-items: center;
+            justify-content: center;
+            max-width: 400px;
+            margin: 5rem auto;
+            text-align: center;
+        }
         .btn-link {
+            width: 100%;
             display: inline-block;
             text-decoration: none;
-            text-align: center;
-            background-color: #38bdf8;
+            background-color: var(--primary);
             color: #0f172a;
             padding: 0.75rem 1.5rem;
             border-radius: 6px;
             font-weight: 600;
+            transition: background-color 0.2s ease;
         }
         .btn-link:hover {
-            background-color: #0ea5e9;
+            background-color: var(--primary-hover);
         }
     </style>
 </head>
 <body>
 
-<a href="/register/register.html" class="btn-link">Make a new account</a>
+<main class="card nav-card">
+    <h2>Welcome</h2>
+    <p style="color: var(--muted-color); font-size: 0.9rem;">Choose an action below:</p>
+
+    <a href="/register/register.html" class="btn-link">Create an Account</a>
+    <a href="/loggin/loggin.html" class="btn-link">Sign In</a>
+</main>
+
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        try {
+            const res = await fetch('/api/me');
+            if (res.ok) {
+                const data = await res.json();
+                const signInBtn = document.querySelector('a[href="/loggin/loggin.html"]');
+                if (signInBtn) {
+                    signInBtn.href = '/dashboard/dashboard.html';
+                    signInBtn.textContent = 'Go to Dashboard (' + data.email + ')';
+                    signInBtn.style.backgroundColor = 'var(--success, #4ade80)';
+                }
+            }
+        } catch (e) {}
+    });
+</script>
 
 </body>
 </html>

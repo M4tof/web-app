@@ -1,4 +1,4 @@
-package com.example.app;
+package com.example.app.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
