@@ -1,0 +1,150 @@
+package com.example.app.controller;
+
+import com.example.app.dto.UserDtos.*;
+import com.example.app.entity.User;
+import com.example.app.entity.UserSession;
+import com.example.app.repository.UserRepository;
+import com.example.app.repository.UserSessionRepository;
+import com.example.app.service.PasswordService;
+import com.example.app.service.RateLimitingService;
+import com.example.app.service.UserLogService;
+import com.example.app.util.WebUtils;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
+
+// Dashboard
+@RestController
+public class UserController {
+
+    private final UserRepository userRepository;
+    private final UserSessionRepository userSessionRepository;
+    private final PasswordService passwordService;
+    private final UserLogService userLogService;
+
+    public UserController(UserRepository userRepository,
+                          UserSessionRepository userSessionRepository,
+                          PasswordService passwordService,
+                          UserLogService userLogService) {
+        this.userRepository = userRepository;
+        this.userSessionRepository = userSessionRepository;
+        this.passwordService = passwordService;
+        this.userLogService = userLogService;
+    }
+
+    @GetMapping("/api/me")
+    public ResponseEntity<?> getProfile(@CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("No active session.");
+        }
+
+        String sessionHash = passwordService.hashToken(sessionToken);
+        Optional<UserSession> sessionOpt = userSessionRepository.findBySessionTokenHash(sessionHash);
+
+        if (sessionOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid session.");
+        }
+
+        UserSession session = sessionOpt.get();
+
+        // Check Idle Timeout (15 minutes)
+        if (Instant.now().isAfter(session.getLastAccessedAt().plus(15, ChronoUnit.MINUTES))) {
+            userSessionRepository.delete(session);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session expired due to inactivity.");
+        }
+
+        // Check Absolute Timeout (12 hours)
+        if (Instant.now().isAfter(session.getCreatedAt().plus(12, ChronoUnit.HOURS))) {
+            userSessionRepository.delete(session);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session expired.");
+        }
+
+        session.setLastAccessedAt(Instant.now());
+        userSessionRepository.save(session);
+
+        User user = userRepository.findById(session.getUserId()).orElse(null);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not found.");
+        }
+
+        return ResponseEntity.ok(new UserProfileResponse(user.getEmail(), user.getCreatedAt().toString()));
+    }
+
+    @GetMapping("/api/user/sessions")
+    public ResponseEntity<?> getActiveSessions(@CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("No active session.");
+        }
+
+        String currentHash = passwordService.hashToken(sessionToken);
+        Optional<UserSession> currentSessionOpt = userSessionRepository.findBySessionTokenHash(currentHash);
+        if (currentSessionOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session invalid or expired.");
+        }
+
+        Long userId = currentSessionOpt.get().getUserId();
+        List<UserSession> allSessions = userSessionRepository.findAllByUserIdOrderByLastAccessedAtDesc(userId);
+
+        List<SessionResponse> response = allSessions.stream().map(s -> {
+            boolean isCurrent = s.getSessionTokenHash().equals(currentHash);
+            String cleanDevice = WebUtils.parseUserAgent(s.getUserAgent());
+            return new SessionResponse(s.getId(), s.getIpAddress(), cleanDevice, s.getLastAccessedAt().toString(), isCurrent);
+        }).toList();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/api/user/sessions/{sessionId}")
+    public ResponseEntity<String> revokeSession(@PathVariable Long sessionId,
+                                                @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+                                                HttpServletRequest httpRequest) {
+        String clientIp = RateLimitingService.getClientIp(httpRequest);
+        String userAgent = httpRequest.getHeader("User-Agent");
+
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("No active session.");
+        }
+
+        String currentHash = passwordService.hashToken(sessionToken);
+        Optional<UserSession> currentSessionOpt = userSessionRepository.findBySessionTokenHash(currentHash);
+        if (currentSessionOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session invalid or expired.");
+        }
+
+        Optional<UserSession> targetSessionOpt = userSessionRepository.findById(sessionId);
+        if (targetSessionOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Session not found or already ended.");
+        }
+
+        UserSession targetSession = targetSessionOpt.get();
+
+        // IDOR Prevention: Users can only revoke their own sessions
+        if (!targetSession.getUserId().equals(currentSessionOpt.get().getUserId())) {
+            userLogService.logEvent(currentSessionOpt.get().getUserId(), "UNAUTHORIZED_SESSION_REVOKE", clientIp, userAgent);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Forbidden: Cannot revoke another user's session.");
+        }
+
+        userSessionRepository.delete(targetSession);
+        userLogService.logEvent(targetSession.getUserId(), "SESSION_REVOKED", clientIp, userAgent);
+
+        // If self-revoked, clear browser cookie
+        if (targetSession.getSessionTokenHash().equals(currentHash)) {
+            ResponseCookie clearCookie = ResponseCookie.from("SESSIONID", "")
+                    .httpOnly(true).secure(true).sameSite("Strict").path("/").maxAge(0).build();
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.SET_COOKIE, clearCookie.toString())
+                    .body("Current session revoked. You have been signed out.");
+        }
+
+        return ResponseEntity.ok("Session revoked successfully.");
+    }
+}

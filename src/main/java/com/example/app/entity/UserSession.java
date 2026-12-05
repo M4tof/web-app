@@ -45,4 +45,6 @@ public class UserSession {
     public Instant getLastAccessedAt() { return lastAccessedAt; }
     public void setLastAccessedAt(Instant lastAccessedAt) { this.lastAccessedAt = lastAccessedAt; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getUserAgent() {return userAgent; }
+    public String getIpAddress() {return ipAddress; }
 }

@@ -12,13 +12,15 @@
 
 <header class="banner">
     <a href="/index.html" class="brand-home" title="Return to Home">
-        <img src="/favicon.ico" alt="Logo" class="brand-logo">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo" width="64" height="64" style="width: 64px; height: 64px; object-fit: contain;">
     </a>
     <h1>User Dashboard</h1>
-    <p>Manage your account</p>
+    <p>Manage your account & active sessions</p>
 </header>
 
-<main class="container" style="max-width: 460px;">
+<main class="container" style="max-width: 520px;">
+
+    <!-- Profile Card -->
     <section class="card" style="text-align: center;">
         <div style="background: #0f172a; border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem; text-align: left; margin-bottom: 1.5rem;">
             <p style="margin-bottom: 0.75rem;"><strong>Email:</strong> <span id="user-email" style="color: var(--primary);">Loading...</span></p>
@@ -31,13 +33,62 @@
                 Change Password
             </button>
             <button type="button" id="logoutBtn" style="background-color: transparent; border: 1px solid var(--border); color: var(--error, #f87171);">
-                Sign Out
+                Sign Out (All Sessions)
             </button>
         </div>
 
         <p id="dashboard-status" style="font-size: 0.85rem; color: var(--muted-color); margin-top: 1rem; min-height: 1.2rem;"></p>
     </section>
+
+    <section class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <h2>Active Devices & Sessions</h2>
+            <button type="button" id="refreshSessionsBtn" style="width: auto; padding: 0.3rem 0.6rem; font-size: 0.8rem; background: var(--border); color: var(--text-color);">↻ Refresh</button>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--muted-color);">Devices currently logged in to your account:</p>
+
+        <div id="session-list" class="session-list">
+            <p style="color: var(--muted-color); font-size: 0.85rem;">Loading active sessions...</p>
+        </div>
+    </section>
+
 </main>
+
+<div id="verify-modal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 420px;">
+        <h3>Confirm Identity</h3>
+        <p style="font-size: 0.85rem; color: var(--muted-color); margin-bottom: 1rem;">
+            Please verify your current password and solve the captcha to continue.
+        </p>
+
+        <form id="verify-form" novalidate>
+            <!-- Current Password with Toggle -->
+            <div class="form-group" style="text-align: left;">
+                <label for="currentPasswordInput">Current Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="currentPasswordInput" placeholder="Enter current password" required>
+                    <button type="button" class="toggle-btn" data-target="currentPasswordInput">Show</button>
+                </div>
+            </div>
+
+            <!-- Captcha Challenge -->
+            <div class="captcha-img-container" style="margin-top: 0.5rem;">
+                <img id="captcha-img" alt="Captcha" src="" />
+                <button type="button" id="captcha-reload-btn" title="Get new image">↻</button>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0.5rem;">
+                <input type="number" id="captcha-input" min="1" max="9" placeholder="Enter count (1-9)" autocomplete="off" required>
+                <span id="modal-error" class="error-msg" style="min-height: 1.2rem; display: block; color: var(--error); font-size: 0.8rem; margin-top: 0.25rem;"></span>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="modal-cancel-btn" class="btn-secondary">Cancel</button>
+                <button type="submit" id="modal-confirm-btn" class="btn-primary">Verify & Proceed</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 </body>
 </html>
