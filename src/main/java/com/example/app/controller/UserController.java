@@ -21,7 +21,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
-// Dashboard
+// Dashboard, user session
+
 @RestController
 public class UserController {
 

@@ -20,7 +20,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
-// registration, activation, loggin, loggout
+// registration, activation, loggin, loggout, captcha
 
 @RestController
 public class AuthController {

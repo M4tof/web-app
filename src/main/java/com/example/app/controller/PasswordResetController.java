@@ -17,7 +17,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
-// Password forgot, dashboard-change, change
+// Password forgot, dashboard-change, change,
 
 @RestController
 public class PasswordResetController {
@@ -43,6 +43,7 @@ public class PasswordResetController {
         this.userLogService = userLogService;
     }
 
+    // forgot password
     @PostMapping("/api/password-reset/request")
     public ResponseEntity<String> handlePasswordResetRequest(@RequestBody PasswordResetRequest request, HttpServletRequest httpRequest) {
         String clientIp = RateLimitingService.getClientIp(httpRequest);
@@ -85,6 +86,7 @@ public class PasswordResetController {
         return ResponseEntity.ok("If your email is registered, a password reset link has been sent.");
     }
 
+    // come from password forgot
     @PostMapping("/api/password-reset/complete")
     public ResponseEntity<String> handlePasswordResetComplete(@RequestBody PasswordResetCompleteRequest request, HttpServletRequest httpRequest) {
         String clientIp = RateLimitingService.getClientIp(httpRequest);

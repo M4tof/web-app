@@ -19,6 +19,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class CaptchaService {
 
+    // draw and validate captchas
+
     private final SecureRandom random = new SecureRandom();
 
     // Cache active challenges: id -> { answer, expiration }
