@@ -6,7 +6,17 @@ public final class WebUtils {
 
     private WebUtils() {}
 
-    public static String getBaseUrl(HttpServletRequest request) {
+    /**
+     * Resolves the base URL for emails.
+     * Uses the configured APP_BASE_URL if set; otherwise falls back to dynamic request inspection.
+     */
+    public static String getBaseUrl(HttpServletRequest request, String configuredBaseUrl) {
+        // Priority: Use the explicit production base URL if defined
+        if (configuredBaseUrl != null && !configuredBaseUrl.isBlank()) {
+            return configuredBaseUrl.trim().replaceAll("/+$", ""); // strip trailing slash
+        }
+
+        // Fallback: Dynamic inspection from incoming request
         String scheme = request.getScheme();
         String serverName = request.getServerName();
         int serverPort = request.getServerPort();

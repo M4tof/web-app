@@ -148,4 +148,33 @@ public class UserController {
 
         return ResponseEntity.ok("Session revoked successfully.");
     }
+
+    // Passive session heartbeat (does NOT refresh the idle timer)
+    @GetMapping("/api/session/status")
+    public ResponseEntity<?> checkSessionStatus(
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("No session cookie.");
+        }
+
+        String sessionHash = passwordService.hashToken(sessionToken);
+        Optional<UserSession> sessionOpt = userSessionRepository.findBySessionTokenHash(sessionHash);
+
+        if (sessionOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session has been revoked or terminated.");
+        }
+
+        UserSession session = sessionOpt.get();
+
+        // Check if session passed idle limit (15 min) or absolute limit (12 hours)
+        if (Instant.now().isAfter(session.getLastAccessedAt().plus(15, ChronoUnit.MINUTES)) ||
+                Instant.now().isAfter(session.getCreatedAt().plus(12, ChronoUnit.HOURS))) {
+            userSessionRepository.delete(session);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session expired.");
+        }
+
+        // Return OK WITHOUT updating lastAccessedAt
+        return ResponseEntity.ok().build();
+    }
 }

@@ -2,7 +2,9 @@ package com.example.app.controller;
 
 import com.example.app.dto.AuthDtos.*;
 import com.example.app.entity.User;
+import com.example.app.entity.UserPasswordHistory;
 import com.example.app.entity.UserSession;
+import com.example.app.repository.UserPasswordHistoryRepository;
 import com.example.app.repository.UserRepository;
 import com.example.app.repository.UserSessionRepository;
 import com.example.app.service.*;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 
 // Password forgot, dashboard-change, change,
@@ -24,24 +27,33 @@ public class PasswordResetController {
 
     private final UserRepository userRepository;
     private final UserSessionRepository userSessionRepository;
+    private final UserPasswordHistoryRepository userPasswordHistoryRepository; // 1. Injected
     private final CaptchaService captchaService;
     private final PasswordService passwordService;
     private final RateLimitingService rateLimitingService;
     private final UserLogService userLogService;
+    private final EmailService emailService;
 
     public PasswordResetController(UserRepository userRepository,
                                    UserSessionRepository userSessionRepository,
+                                   UserPasswordHistoryRepository userPasswordHistoryRepository,
                                    CaptchaService captchaService,
                                    PasswordService passwordService,
                                    RateLimitingService rateLimitingService,
-                                   UserLogService userLogService) {
+                                   UserLogService userLogService,
+                                   EmailService emailService) {
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
+        this.userPasswordHistoryRepository = userPasswordHistoryRepository;
         this.captchaService = captchaService;
         this.passwordService = passwordService;
         this.rateLimitingService = rateLimitingService;
         this.userLogService = userLogService;
+        this.emailService = emailService;
     }
+
+    @org.springframework.beans.factory.annotation.Value("${app.base-url:}")
+    private String configuredBaseUrl;
 
     // forgot password
     @PostMapping("/api/password-reset/request")
@@ -80,15 +92,19 @@ public class PasswordResetController {
 
         userLogService.logEvent(user.getId(), "PASSWORD_RESET_REQUESTED", clientIp, userAgent);
 
-        String resetUrl = WebUtils.getBaseUrl(httpRequest) + "/reset/reset.html?token=" + rawResetToken + "&email=" + user.getEmail();
-        System.out.println("PASSWORD RESET LINK -> " + resetUrl);
+        String resetUrl = WebUtils.getBaseUrl(httpRequest, configuredBaseUrl) + "/reset/reset.html?token=" + rawResetToken + "&email=" + user.getEmail();
+//        System.out.println("PASSWORD RESET LINK -> " + resetUrl);
+        emailService.sendPasswordResetEmail(user.getEmail(), resetUrl);
 
         return ResponseEntity.ok("If your email is registered, a password reset link has been sent.");
     }
 
     // come from password forgot
     @PostMapping("/api/password-reset/complete")
-    public ResponseEntity<String> handlePasswordResetComplete(@RequestBody PasswordResetCompleteRequest request, HttpServletRequest httpRequest) {
+    public ResponseEntity<String> handlePasswordResetComplete(
+            @RequestBody PasswordResetCompleteRequest request,
+            HttpServletRequest httpRequest) {
+
         String clientIp = RateLimitingService.getClientIp(httpRequest);
         String userAgent = httpRequest.getHeader("User-Agent");
 
@@ -115,19 +131,49 @@ public class PasswordResetController {
             return ResponseEntity.status(HttpStatus.GONE).body("Reset link has expired. Please request a new one.");
         }
 
-        if (passwordService.verifyPassword(request.newPassword(), user.getPasswordHash())) {
-            userLogService.logEvent(user.getId(), "RESET_FAILED_SAME", clientIp, userAgent);
+        // ==============================================================
+        // PASSWORD HISTORY POLICY: Reject Current + Last 2 Passwords
+        // ==============================================================
+        String newPassword = request.newPassword();
+
+        // Check 1: Cannot match the CURRENT password
+        if (passwordService.verifyPassword(newPassword, user.getPasswordHash())) {
+            userLogService.logEvent(user.getId(), "RESET_FAILED_SAME_PASSWORD", clientIp, userAgent);
             return ResponseEntity.badRequest().body("New password cannot be the same as your current password.");
         }
 
-        user.setPasswordHash(passwordService.hashPassword(request.newPassword()));
+        // Check 2: Cannot match either of the LAST 2 previous passwords
+        List<UserPasswordHistory> recentHistory = userPasswordHistoryRepository.findTop2ByUserIdOrderByCreatedAtDesc(user.getId());
+        for (UserPasswordHistory history : recentHistory) {
+            if (passwordService.verifyPassword(newPassword, history.getPasswordHash())) {
+                userLogService.logEvent(user.getId(), "RESET_FAILED_PREVIOUS_PASSWORD", clientIp, userAgent);
+                return ResponseEntity.badRequest().body("New password cannot be one of your last 2 previous passwords.");
+            }
+        }
+
+        // ==============================================================
+        // ARCHIVE & PRUNE PASSWORD HISTORY
+        // ==============================================================
+        // 1. Move the current password into history before overwriting
+        userPasswordHistoryRepository.save(new UserPasswordHistory(user.getId(), user.getPasswordHash()));
+
+        // 2. Prune old history: ensure we only retain at most 2 historical hashes for this user
+        List<UserPasswordHistory> allHistory = userPasswordHistoryRepository.findAllByUserIdOrderByCreatedAtAsc(user.getId());
+        if (allHistory.size() > 2) {
+            List<UserPasswordHistory> toDelete = allHistory.subList(0, allHistory.size() - 2);
+            userPasswordHistoryRepository.deleteAll(toDelete);
+        }
+
+        // 3. Hash new password and update user
+        String newPasswordHash = passwordService.hashPassword(newPassword);
+        user.setPasswordHash(newPasswordHash);
         user.setResetTokenHash(null);
         user.setResetExpiresAt(null);
         user.setFailedLoginAttempts(0);
         user.setLockedUntil(null);
         userRepository.save(user);
 
-        // Security: Purge all sessions upon password reset
+        // 4. Invalidate all existing sessions
         userSessionRepository.deleteByUserId(user.getId());
         userLogService.logEvent(user.getId(), "PASSWORD_RESET_SUCCESS", clientIp, userAgent);
 

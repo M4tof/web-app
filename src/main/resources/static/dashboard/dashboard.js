@@ -209,4 +209,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     function escapeHtml(str) {
         return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
     }
+
+    let isTerminated = false;
+    async function verifySessionAlive() {
+        if (isTerminated) return;
+
+        try {
+            const res = await fetch('/api/session/status');
+
+            if (res.status === 401) {
+                isTerminated = true;
+                clearInterval(heartbeatInterval);
+
+                // Disable UI and inform user
+                document.body.style.pointerEvents = 'none';
+                document.body.style.opacity = '0.6';
+
+                alert("Your session was terminated from another device (or has expired).");
+                window.location.replace('/loggin/loggin.html');
+            }
+        } catch (err) {
+            // Network dropped; do not kick immediately on transient offline glitch
+        }
+    }
+
+    const heartbeatInterval = setInterval(verifySessionAlive, 4000);
+
+    window.addEventListener('focus', verifySessionAlive);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            verifySessionAlive();
+        }
+    });
+
+
 });

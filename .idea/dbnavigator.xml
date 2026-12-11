@@ -11,10 +11,6 @@
   </component>
   <component name="DBNavigator.Project.DatabaseAssistantManager">
     <assistants>
-      <assistant-state connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" assistant-type="SELECT_AI" default-profile-name="" selected-chat-id="" availability="UNAVAILABLE" acknowledgement="NONE">
-        <tools />
-        <mcp-servers />
-      </assistant-state>
       <assistant-state connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" assistant-type="PUBLIC" default-profile-name="" selected-chat-id="57074C8656604940B70B1921781DE793" availability="AVAILABLE" acknowledgement="ENGAGED" selected="true">
         <chats>
           <chat id="57074C8656604940B70B1921781DE793" title="" session-signature="" timestamp="1795021706794">
@@ -22,6 +18,10 @@
             <context mode="DEVELOPMENT" provider="" profile="" model="" action="" interactive="true" />
           </chat>
         </chats>
+        <tools />
+        <mcp-servers />
+      </assistant-state>
+      <assistant-state connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" assistant-type="SELECT_AI" default-profile-name="" selected-chat-id="" availability="UNAVAILABLE" acknowledgement="NONE">
         <tools />
         <mcp-servers />
       </assistant-state>
@@ -56,6 +56,9 @@
   <component name="DBNavigator.Project.DatasetFilterManager">
     <filter-actions connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" dataset="app_auth.users" active-filter-id="b9a29036-521e-4f48-a83e-02839b1379ed">
       <filter id="b9a29036-521e-4f48-a83e-02839b1379ed" name="Filter" temporary="false" custom-name="false" type="basic" join-type="AND" />
+    </filter-actions>
+    <filter-actions connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" dataset="app_auth.user_password_history" active-filter-id="757eb0d9-a2a7-428c-9211-be2ef287c64b">
+      <filter id="757eb0d9-a2a7-428c-9211-be2ef287c64b" name="Filter" temporary="false" custom-name="false" type="basic" join-type="AND" />
     </filter-actions>
     <filter-actions connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" dataset="app_auth.user_logs" active-filter-id="1c31e707-7124-4bbc-bf67-4dccde4c8119">
       <filter id="1c31e707-7124-4bbc-bf67-4dccde4c8119" name="Filter" temporary="false" custom-name="false" type="basic" join-type="AND" />

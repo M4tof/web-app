@@ -20,7 +20,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
-// registration, activation, loggin, loggout, captcha
+// registration, activation, login, logout, captcha
 
 @RestController
 public class AuthController {
@@ -32,6 +32,7 @@ public class AuthController {
     private final EmailVerificationService emailVerificationService;
     private final RateLimitingService rateLimitingService;
     private final UserLogService userLogService;
+    private final EmailService emailService;
 
     private static final String DUMMY_HASH = "$argon2id$v=19$m=65536,t=3,p=1$c29tZXNhbHQxMjM0NTY3OA$98765432101234567890123456789012";
 
@@ -41,7 +42,8 @@ public class AuthController {
                           PasswordService passwordService,
                           EmailVerificationService emailVerificationService,
                           RateLimitingService rateLimitingService,
-                          UserLogService userLogService) {
+                          UserLogService userLogService,
+                          EmailService emailService) {
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
         this.captchaService = captchaService;
@@ -49,7 +51,11 @@ public class AuthController {
         this.emailVerificationService = emailVerificationService;
         this.rateLimitingService = rateLimitingService;
         this.userLogService = userLogService;
+        this.emailService = emailService;
     }
+
+    @org.springframework.beans.factory.annotation.Value("${app.base-url:}")
+    private String configuredBaseUrl;
 
     @GetMapping("/api/captcha")
     public CaptchaService.CaptchaResponse getCaptcha() {
@@ -95,8 +101,9 @@ public class AuthController {
             User savedUser = userRepository.saveAndFlush(newUser);
             userLogService.logEvent(savedUser.getId(), "REGISTRATION_SUCCESS", clientIp, userAgent);
 
-            String activationUrl = WebUtils.getBaseUrl(httpRequest) + "/activate/activate.html?token=" + rawToken + "&email=" + savedUser.getEmail();
-            System.out.println("DELIVERY CONFIRMED: Activation link -> " + activationUrl);
+            String activationUrl = WebUtils.getBaseUrl(httpRequest, configuredBaseUrl) + "/activate/activate.html?token=" + rawToken + "&email=" + savedUser.getEmail();
+//            System.out.println("DELIVERY CONFIRMED: Activation link -> " + activationUrl);
+            emailService.sendActivationEmail(savedUser.getEmail(), activationUrl);
 
             return ResponseEntity.ok("Registration successful! Check your email to activate your account.");
         } catch (DataIntegrityViolationException ex) {
@@ -156,8 +163,9 @@ public class AuthController {
             userRepository.save(user);
 
             userLogService.logEvent(user.getId(), "ACTIVATION_TOKEN_RESENT", clientIp, userAgent);
-            String activationUrl = WebUtils.getBaseUrl(httpRequest) + "/activate/activate.html?token=" + rawToken + "&email=" + user.getEmail();
-            System.out.println("RESENT ACTIVATION LINK -> " + activationUrl);
+            String activationUrl = WebUtils.getBaseUrl(httpRequest, configuredBaseUrl) + "/activate/activate.html?token=" + rawToken + "&email=" + user.getEmail();
+//            System.out.println("RESENT ACTIVATION LINK -> " + activationUrl);
+            emailService.sendActivationEmail(user.getEmail(), activationUrl);
         }
 
         return ResponseEntity.ok("A new activation link has been sent to your email!");
@@ -263,5 +271,14 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, clearCookie.toString())
                 .body("Logged out successfully.");
+    }
+
+    @GetMapping("/api/app-info")
+    public ResponseEntity<java.util.Map<String, Object>> getAppInfo(
+            @org.springframework.beans.factory.annotation.Value("${app.mail.enabled}") boolean mailEnabled) {
+        return ResponseEntity.ok(java.util.Map.of(
+                "mode", mailEnabled ? "RELEASE" : "DEV",
+                "mailEnabled", mailEnabled
+        ));
     }
 }
