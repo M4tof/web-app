@@ -9,4 +9,6 @@ public final class AuthDtos {
     public record PasswordResetRequest(String email, String captchaId, String captchaAnswer) {}
     public record PasswordResetCompleteRequest(String token, String email, String newPassword) {}
     public record SelfPasswordResetRequest(String currentPassword, String captchaId, String captchaAnswer) {}
+    public record LoginResponse(boolean requires2fa, String tempToken, String message) {}
+    public record Verify2faLoginRequest(String tempToken, String code, boolean isRecoveryCode) {}
 }

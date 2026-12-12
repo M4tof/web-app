@@ -45,6 +45,9 @@ public class User {
     @Column(name = "reset_expires_at")
     private Instant resetExpiresAt;
 
+    @Column(name = "totp_secret", length = 32)
+    private String totpSecret;
+
     // Default constructor required by JPA
     public User() {}
 
@@ -79,4 +82,6 @@ public class User {
     public void setResetTokenHash(String resetTokenHash) { this.resetTokenHash = resetTokenHash; }
     public Instant getResetExpiresAt() { return resetExpiresAt; }
     public void setResetExpiresAt(Instant resetExpiresAt) { this.resetExpiresAt = resetExpiresAt; }
+    public String getTotpSecret() {return totpSecret;}
+    public void setTotpSecret(String totpSecret) {this.totpSecret = totpSecret;}
 }

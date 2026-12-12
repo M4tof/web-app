@@ -3,6 +3,7 @@ package com.example.app.controller;
 import com.example.app.dto.UserDtos.*;
 import com.example.app.entity.User;
 import com.example.app.entity.UserSession;
+import com.example.app.repository.UserRecoveryCodeRepository;
 import com.example.app.repository.UserRepository;
 import com.example.app.repository.UserSessionRepository;
 import com.example.app.service.PasswordService;
@@ -30,13 +31,16 @@ public class UserController {
     private final UserSessionRepository userSessionRepository;
     private final PasswordService passwordService;
     private final UserLogService userLogService;
+    private final UserRecoveryCodeRepository userRecoveryCodeRepository;
 
     public UserController(UserRepository userRepository,
                           UserSessionRepository userSessionRepository,
+                          UserRecoveryCodeRepository userRecoveryCodeRepository,
                           PasswordService passwordService,
                           UserLogService userLogService) {
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
+        this.userRecoveryCodeRepository = userRecoveryCodeRepository;
         this.passwordService = passwordService;
         this.userLogService = userLogService;
     }
@@ -76,7 +80,14 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not found.");
         }
 
-        return ResponseEntity.ok(new UserProfileResponse(user.getEmail(), user.getCreatedAt().toString()));
+        long remainingCodes = userRecoveryCodeRepository.countByUserIdAndUsedAtIsNull(user.getId());
+
+        return ResponseEntity.ok(new UserProfileResponse(
+                user.getEmail(),
+                user.getCreatedAt().toString(),
+                user.is2faEnabled(),
+                remainingCodes
+        ));
     }
 
     @GetMapping("/api/user/sessions")
@@ -177,4 +188,82 @@ public class UserController {
         // Return OK WITHOUT updating lastAccessedAt
         return ResponseEntity.ok().build();
     }
+
+    public record Enable2faResponse(List<String> recoveryCodes, String message) {}
+    @PostMapping("/api/user/2fa/enable")
+    public ResponseEntity<?> enable2fa(
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        String clientIp = RateLimitingService.getClientIp(httpRequest);
+        String userAgent = httpRequest.getHeader("User-Agent");
+
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("No active session.");
+        }
+
+        String sessionHash = passwordService.hashToken(sessionToken);
+        Optional<UserSession> sessionOpt = userSessionRepository.findBySessionTokenHash(sessionHash);
+        if (sessionOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session invalid or expired.");
+        }
+
+        User user = userRepository.findById(sessionOpt.get().getUserId()).orElse(null);
+        if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not found.");
+
+        // 1. Generate 8 random one-time recovery codes (e.g., A1B2-C3D4)
+        List<String> plainCodes = new java.util.ArrayList<>();
+        userRecoveryCodeRepository.deleteByUserId(user.getId()); // Wipe old codes if any
+
+        java.security.SecureRandom rng = new java.security.SecureRandom();
+        for (int i = 0; i < 8; i++) {
+            byte[] bytes = new byte[5];
+            rng.nextBytes(bytes);
+            String rawCode = java.util.HexFormat.of().formatHex(bytes).toUpperCase();
+            String formattedCode = rawCode.substring(0, 4) + "-" + rawCode.substring(4, 8);
+            plainCodes.add(formattedCode);
+
+            // Hash the code before storing in PostgreSQL
+            String codeHash = passwordService.hashToken(formattedCode);
+            userRecoveryCodeRepository.save(new com.example.app.entity.UserRecoveryCode(user.getId(), codeHash));
+        }
+
+        // 2. Turn 2FA ON for user
+        user.set2faEnabled(true);
+        userRepository.save(user);
+
+        userLogService.logEvent(user.getId(), "2FA_ENABLED", clientIp, userAgent);
+        System.out.println("2FA ACTIVATED for user: " + user.getEmail() + " with 8 recovery codes.");
+
+        return ResponseEntity.ok(new Enable2faResponse(plainCodes, "2FA enabled successfully!"));
+    }
+    @PostMapping("/api/user/2fa/disable")
+    public ResponseEntity<String> disable2fa(
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        String clientIp = RateLimitingService.getClientIp(httpRequest);
+        String userAgent = httpRequest.getHeader("User-Agent");
+
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("No active session.");
+        }
+
+        String sessionHash = passwordService.hashToken(sessionToken);
+        Optional<UserSession> sessionOpt = userSessionRepository.findBySessionTokenHash(sessionHash);
+        if (sessionOpt.isEmpty()) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session expired.");
+
+        User user = userRepository.findById(sessionOpt.get().getUserId()).orElse(null);
+        if (user == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not found.");
+
+        user.set2faEnabled(false);
+        user.setTotpSecret(null);
+        userRepository.save(user);
+
+        userRecoveryCodeRepository.deleteByUserId(user.getId());
+        userLogService.logEvent(user.getId(), "2FA_DISABLED", clientIp, userAgent);
+
+        return ResponseEntity.ok("2FA has been disabled.");
+    }
+
 }

@@ -4,46 +4,37 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User Sign In</title>
-    <link rel="stylesheet" href="../css/global.css">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/global.css">
+    <style>
+        .hidden { display: none !important; }
+    </style>
     <script src="loggin.js" defer></script>
 </head>
 <body>
 
 <header class="banner">
     <a href="/index.html" class="brand-home" title="Return to Home">
-        <img src="/favicon.ico" alt="Logo" class="brand-logo">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo" width="64" height="64" style="width: 64px; height: 64px; object-fit: contain;">
     </a>
     <h1>User Login</h1>
     <p>Sign in to your account</p>
 </header>
 
-<main class="container">
-    <section class="card">
-        <form id="login-form" novalidate>
+<main class="container" style="max-width: 440px;">
 
-            <!-- Email -->
+    <!-- STEP 1: Standard Password Login -->
+    <section id="step-login" class="card">
+        <form id="login-form" novalidate>
             <div class="form-group">
                 <label for="emailInput">Email</label>
-                <input
-                        type="email"
-                        id="emailInput"
-                        name="email"
-                        placeholder="name.lastname@address.com"
-                        required
-                >
+                <input type="email" id="emailInput" name="email" placeholder="name.lastname@address.com" required>
             </div>
 
-            <!-- Password with Show/Hide toggle -->
             <div class="form-group">
                 <label for="passwordInput">Password</label>
                 <div class="password-wrapper">
-                    <input
-                            type="password"
-                            id="passwordInput"
-                            name="password"
-                            placeholder="Enter your password"
-                            required
-                    >
+                    <input type="password" id="passwordInput" name="password" placeholder="Enter your password" required>
                     <button type="button" class="toggle-btn" data-target="passwordInput">Show</button>
                 </div>
             </div>
@@ -56,8 +47,41 @@
         </form>
     </section>
 
+    <!-- STEP 2: 2FA Verification (Hidden initially) -->
+    <section id="step-2fa" class="card hidden">
+        <h2>Two-Factor Verification</h2>
+        <p style="color: var(--muted-color); font-size: 0.85rem; margin: 0.5rem 0 1.25rem 0;">
+            Enter your 6-digit authenticator code or an emergency recovery code.
+        </p>
+
+        <form id="form-2fa" novalidate>
+            <div class="form-group">
+                <label id="code-label" for="code2faInput">Security Code</label>
+                <input
+                        type="text"
+                        id="code2faInput"
+                        placeholder="123456"
+                        autocomplete="one-time-code"
+                        style="text-align: center; letter-spacing: 0.2rem; font-size: 1.25rem; font-weight: 700;"
+                        required
+                >
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <a href="#" id="toggleRecoveryLink" style="color: var(--primary); font-size: 0.85rem; text-decoration: none;">
+                    Use recovery code
+                </a>
+                <a href="#" id="backToLoginLink" style="color: var(--muted-color); font-size: 0.85rem; text-decoration: none;">
+                    ← Back
+                </a>
+            </div>
+
+            <button type="submit" id="submit2faBtn">Verify & Sign In</button>
+        </form>
+    </section>
+
     <!-- Response / Status Box -->
-    <section class="card">
+    <section class="card" style="margin-top: 1rem;">
         <h2>Status</h2>
         <div id="output" class="output-box">
             Waiting for sign in...
