@@ -26,8 +26,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const copyRecoveryCodesBtn = document.getElementById('copyRecoveryCodesBtn');
     let currentPlainRecoveryCodes = [];
 
+    const totpSetupModal = document.getElementById('totp-setup-modal');
+    const totpQrImg = document.getElementById('totp-qr-img');
+    const totpSecretText = document.getElementById('totp-secret-text');
+    const totpConfirmForm = document.getElementById('totp-confirm-form');
+    const totpConfirmCodeInput = document.getElementById('totpConfirmCodeInput');
+    const totpConfirmError = document.getElementById('totp-confirm-error');
+    const cancelTotpSetupBtn = document.getElementById('cancelTotpSetupBtn');
+
     let currentCaptchaId = null;
     let is2faActive = false;
+    let pendingAction = null; // 'change-password', 'setup-2fa', or 'disable-2fa'
 
     // 1. Password Visibility Toggle
     document.querySelectorAll('.toggle-btn').forEach(btn => {
@@ -76,48 +85,70 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // 3. Enable / Disable 2FA Handler
+    // 3. Open Verification Modal for 2FA Setup/Disable
     if (setup2faBtn) {
-        setup2faBtn.addEventListener('click', async () => {
-            setup2faBtn.disabled = true;
+        setup2faBtn.addEventListener('click', () => {
+            pendingAction = is2faActive ? 'disable-2fa' : 'setup-2fa';
 
-            if (is2faActive) {
-                if (confirm("Are you sure you want to disable 2FA?")) {
-                    const res = await fetch('/api/user/2fa/disable', { method: 'POST' });
-                    if (res.ok) {
-                        is2faActive = false;
-                        update2faUI(false);
-                    }
+            currentPasswordInput.value = '';
+            modalError.textContent = '';
+            verifyModal.classList.remove('hidden');
+            loadModalCaptcha();
+            currentPasswordInput.focus();
+        });
+    }
+
+    if (cancelTotpSetupBtn) {
+        cancelTotpSetupBtn.addEventListener('click', () => {
+            totpSetupModal.classList.add('hidden');
+        });
+    }
+
+    // Step 2: Confirm the 6-digit code from phone
+    if (totpConfirmForm) {
+        totpConfirmForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const code = totpConfirmCodeInput.value.trim();
+
+            if (!code || code.length !== 6) {
+                totpConfirmError.textContent = "Please enter the complete 6-digit code.";
+                return;
+            }
+
+            totpConfirmError.style.color = "var(--primary)";
+            totpConfirmError.textContent = "Verifying code...";
+
+            try {
+                const res = await fetch('/api/user/2fa/confirm', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+
+                if (res.ok) {
+                    const result = await res.json();
+                    is2faActive = true;
+                    update2faUI(true, result.recoveryCodes.length);
+
+                    // Close QR modal & open Recovery Codes modal!
+                    totpSetupModal.classList.add('hidden');
+                    recoveryCodeList.innerHTML = '';
+                    currentPlainRecoveryCodes = result.recoveryCodes;
+                    result.recoveryCodes.forEach(c => {
+                        const span = document.createElement('span');
+                        span.textContent = c;
+                        recoveryCodeList.appendChild(span);
+                    });
+                    recoveryModal.classList.remove('hidden');
+
+                } else {
+                    const err = await res.text();
+                    totpConfirmError.style.color = "var(--error)";
+                    totpConfirmError.textContent = err || "Invalid code.";
                 }
-                setup2faBtn.disabled = false;
-            } else {
-                setup2faBtn.textContent = "Generating...";
-                try {
-                    const res = await fetch('/api/user/2fa/enable', { method: 'POST' });
-                    if (res.ok) {
-                        const result = await res.json();
-                        is2faActive = true;
-                        currentPlainRecoveryCodes = result.recoveryCodes;
-                        update2faUI(true, result.recoveryCodes.length);
-
-                        // Render the 8 recovery codes
-                        recoveryCodeList.innerHTML = '';
-                        result.recoveryCodes.forEach(code => {
-                            const span = document.createElement('span');
-                            span.textContent = code;
-                            recoveryCodeList.appendChild(span);
-                        });
-
-                        recoveryModal.classList.remove('hidden');
-                    } else {
-                        alert("Failed to enable 2FA.");
-                        update2faUI(false);
-                    }
-                } catch (e) {
-                    alert("Network error enabling 2FA.");
-                    update2faUI(false);
-                }
-                setup2faBtn.disabled = false;
+            } catch (err) {
+                totpConfirmError.style.color = "var(--error)";
+                totpConfirmError.textContent = "Network error verifying code.";
             }
         });
     }
@@ -208,6 +239,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (changePasswordBtn) {
         changePasswordBtn.addEventListener('click', () => {
+            pendingAction = 'change-password';
             currentPasswordInput.value = '';
             modalError.textContent = '';
             verifyModal.classList.remove('hidden');
@@ -219,6 +251,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (modalCancelBtn) {
         modalCancelBtn.addEventListener('click', () => {
             verifyModal.classList.add('hidden');
+            pendingAction = null;
         });
     }
 
@@ -226,6 +259,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         captchaReloadBtn.addEventListener('click', loadModalCaptcha);
     }
 
+    // Handles Verification for all actions (Password Change, 2FA Setup, 2FA Disable)
     if (verifyForm) {
         verifyForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -240,27 +274,78 @@ document.addEventListener('DOMContentLoaded', async () => {
             modalError.textContent = "Verifying...";
             modalError.style.color = "var(--muted-color)";
 
-            try {
-                const res = await fetch('/api/user/request-reset', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        currentPassword: currentPassword,
-                        captchaId: currentCaptchaId,
-                        captchaAnswer: captchaAnswer
-                    })
-                });
+            const payload = {
+                currentPassword: currentPassword,
+                captchaId: currentCaptchaId,
+                captchaAnswer: captchaAnswer
+            };
 
-                if (res.ok) {
-                    const redirectUrl = await res.text();
-                    modalError.style.color = "var(--success)";
-                    modalError.textContent = "Identity confirmed! Redirecting...";
-                    setTimeout(() => { window.location.href = redirectUrl; }, 500);
-                } else {
-                    const err = await res.text();
-                    modalError.style.color = "var(--error)";
-                    modalError.textContent = err || "Verification failed.";
-                    loadModalCaptcha();
+            try {
+                // Action 1: Change Password
+                if (pendingAction === 'change-password') {
+                    const res = await fetch('/api/user/request-reset', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (res.ok) {
+                        const redirectUrl = await res.text();
+                        modalError.style.color = "var(--success)";
+                        modalError.textContent = "Identity confirmed! Redirecting...";
+                        setTimeout(() => { window.location.href = redirectUrl; }, 500);
+                    } else {
+                        const err = await res.text();
+                        modalError.style.color = "var(--error)";
+                        modalError.textContent = err || "Verification failed.";
+                        loadModalCaptcha();
+                    }
+                }
+                // Action 2: Setup 2FA
+                else if (pendingAction === 'setup-2fa') {
+                    const res = await fetch('/api/user/2fa/setup', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+
+                        // Hide verification modal, show QR modal
+                        verifyModal.classList.add('hidden');
+                        totpQrImg.src = data.qrCodeImage;
+                        totpSecretText.textContent = data.secret;
+                        totpConfirmCodeInput.value = '';
+                        totpConfirmError.textContent = '';
+                        totpSetupModal.classList.remove('hidden');
+                        totpConfirmCodeInput.focus();
+                    } else {
+                        const err = await res.text();
+                        modalError.style.color = "var(--error)";
+                        modalError.textContent = err || "Failed to initiate 2FA setup.";
+                        loadModalCaptcha();
+                    }
+                }
+                // Action 3: Disable 2FA
+                else if (pendingAction === 'disable-2fa') {
+                    const res = await fetch('/api/user/2fa/disable', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (res.ok) {
+                        verifyModal.classList.add('hidden');
+                        is2faActive = false;
+                        update2faUI(false, 0);
+                        alert("2FA has been successfully disabled.");
+                    } else {
+                        const err = await res.text();
+                        modalError.style.color = "var(--error)";
+                        modalError.textContent = err || "Failed to disable 2FA.";
+                        loadModalCaptcha();
+                    }
                 }
             } catch (err) {
                 modalError.style.color = "var(--error)";

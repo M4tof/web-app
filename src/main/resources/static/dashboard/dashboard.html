@@ -9,6 +9,50 @@
     <script src="dashboard.js" defer></script>
 </head>
 
+<!-- 2FA QR Code Setup Modal -->
+<div id="totp-setup-modal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 440px; text-align: center;">
+        <h3 style="color: var(--primary);">Set Up Two-Factor Authentication</h3>
+        <p style="font-size: 0.85rem; color: var(--muted-color); margin: 0.5rem 0 1rem 0;">
+            Scan this QR code with <strong>Google Authenticator</strong>, <strong>Aegis</strong>, or any 2FA app.
+        </p>
+
+        <!-- QR Code Image -->
+        <div style="background: white; padding: 10px; display: inline-block; border-radius: 8px; margin-bottom: 0.75rem;">
+            <img id="totp-qr-img" alt="2FA QR Code" src="" style="display: block; width: 200px; height: 200px;">
+        </div>
+
+        <p style="font-size: 0.75rem; color: var(--muted-color); margin-bottom: 0.25rem;">
+            Or enter this secret key manually:
+        </p>
+        <div id="totp-secret-text" style="font-family: monospace; font-size: 0.85rem; color: var(--primary); letter-spacing: 0.1rem; background: #0c0a14; padding: 0.4rem; border-radius: 4px; margin-bottom: 1rem; user-select: all;">
+            LOADING...
+        </div>
+
+        <form id="totp-confirm-form" novalidate>
+            <div class="form-group">
+                <label for="totpConfirmCodeInput" style="font-size: 0.85rem;">Enter the 6-digit code from your app to confirm:</label>
+                <input
+                        type="text"
+                        id="totpConfirmCodeInput"
+                        placeholder="123456"
+                        maxlength="6"
+                        inputmode="numeric"
+                        autocomplete="one-time-code"
+                        style="text-align: center; letter-spacing: 0.25rem; font-size: 1.25rem; font-weight: 700;"
+                        required
+                >
+                <span id="totp-confirm-error" class="error-msg" style="display: block; color: var(--error); font-size: 0.8rem; margin-top: 0.35rem; min-height: 1.2rem;"></span>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="cancelTotpSetupBtn" class="btn-secondary">Cancel</button>
+                <button type="submit" id="confirmTotpSetupBtn" class="btn-primary">Confirm & Activate</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- 2FA Recovery Codes Display Modal -->
 <div id="recovery-modal" class="modal-overlay hidden">
     <div class="modal-card" style="max-width: 440px;">

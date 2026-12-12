@@ -35,6 +35,7 @@ public class AuthController {
     private final UserLogService userLogService;
     private final EmailService emailService;
     private final UserRecoveryCodeRepository userRecoveryCodeRepository;
+    private final TotpService totpService;
 
     private final java.util.Map<String, TempLogin> temp2faStore = new java.util.concurrent.ConcurrentHashMap<>();
     private record TempLogin(Long userId, java.time.Instant expiresAt) {}
@@ -49,7 +50,8 @@ public class AuthController {
                           RateLimitingService rateLimitingService,
                           UserLogService userLogService,
                           EmailService emailService,
-                          UserRecoveryCodeRepository userRecoveryCodeRepository) {
+                          UserRecoveryCodeRepository userRecoveryCodeRepository,
+                          TotpService totpService) {
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
         this.captchaService = captchaService;
@@ -59,6 +61,7 @@ public class AuthController {
         this.userLogService = userLogService;
         this.emailService = emailService;
         this.userRecoveryCodeRepository = userRecoveryCodeRepository;
+        this.totpService = totpService;
     }
 
     @org.springframework.beans.factory.annotation.Value("${app.base-url:}")
@@ -305,7 +308,10 @@ public class AuthController {
     }
 
     @PostMapping("/api/login/2fa")
-    public ResponseEntity<?> handle2faLogin(@RequestBody Verify2faLoginRequest request, HttpServletRequest httpRequest) {
+    public ResponseEntity<?> handle2faLogin(
+            @RequestBody com.example.app.dto.AuthDtos.Verify2faLoginRequest request,
+            HttpServletRequest httpRequest) {
+
         String clientIp = RateLimitingService.getClientIp(httpRequest);
         String userAgent = httpRequest.getHeader("User-Agent");
 
@@ -313,7 +319,7 @@ public class AuthController {
             return ResponseEntity.badRequest().body("Token and security code are required.");
         }
 
-        // 1. Verify temporary handoff token
+        // 1. Verify the temporary 2-minute login handoff token
         TempLogin tempLogin = temp2faStore.get(request.tempToken());
         if (tempLogin == null || java.time.Instant.now().isAfter(tempLogin.expiresAt())) {
             temp2faStore.remove(request.tempToken());
@@ -321,43 +327,77 @@ public class AuthController {
         }
 
         Long userId = tempLogin.userId();
-        String formattedCode = request.code().trim().toUpperCase();
-
-        // 2. Check Recovery Code in PostgreSQL
-        String codeHash = passwordService.hashToken(formattedCode);
-        Optional<com.example.app.entity.UserRecoveryCode> codeOpt =
-                userRecoveryCodeRepository.findByUserIdAndCodeHashAndUsedAtIsNull(userId, codeHash);
-
-        if (codeOpt.isPresent()) {
-            // Consume the recovery code (single-use!)
-            com.example.app.entity.UserRecoveryCode recoveryCode = codeOpt.get();
-            recoveryCode.setUsedAt(java.time.Instant.now());
-            userRecoveryCodeRepository.save(recoveryCode);
-
-            // Clean up handoff token
-            temp2faStore.remove(request.tempToken());
-
-            // Mint session!
-            userSessionRepository.deleteByUserIdAndIpAddressAndUserAgent(userId, clientIp, userAgent);
-            String rawSessionToken = passwordService.generateSecureToken();
-            String sessionHash = passwordService.hashToken(rawSessionToken);
-
-            UserSession session = new UserSession(userId, sessionHash, clientIp, userAgent);
-            userSessionRepository.save(session);
-
-            userLogService.logEvent(userId, "2FA_RECOVERY_SUCCESS", clientIp, userAgent);
-
-            ResponseCookie cookie = ResponseCookie.from("SESSIONID", rawSessionToken)
-                    .httpOnly(true).secure(true).sameSite("Strict").path("/").maxAge(43200).build();
-
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.SET_COOKIE, cookie.toString())
-                    .body("Login successful!");
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not found.");
         }
 
-        // For now, if not a recovery code:
-        userLogService.logEvent(userId, "2FA_FAILED", clientIp, userAgent);
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid security or recovery code.");
+        String inputCode = request.code().trim();
+        boolean isValid = false;
+        boolean usedRecovery = false;
+
+        // ==============================================================
+        // CHECK 1: Real TOTP Authenticator Code (6-digit from phone)
+        // ==============================================================
+        if (!request.isRecoveryCode() && inputCode.length() == 6 && inputCode.matches("\\d{6}")) {
+            if (user.getTotpSecret() != null && totpService.verifyCode(user.getTotpSecret(), inputCode)) {
+                isValid = true;
+            }
+        }
+
+        // ==============================================================
+        // CHECK 2: Emergency Recovery Code Fallback (e.g. A1B2-C3D4)
+        // ==============================================================
+        if (!isValid) {
+            String formattedRecovery = inputCode.toUpperCase();
+            String codeHash = passwordService.hashToken(formattedRecovery);
+
+            Optional<com.example.app.entity.UserRecoveryCode> recoveryOpt =
+                    userRecoveryCodeRepository.findByUserIdAndCodeHashAndUsedAtIsNull(userId, codeHash);
+
+            if (recoveryOpt.isPresent()) {
+                // Consume single-use code immediately
+                com.example.app.entity.UserRecoveryCode recovery = recoveryOpt.get();
+                recovery.setUsedAt(java.time.Instant.now());
+                userRecoveryCodeRepository.save(recovery);
+
+                isValid = true;
+                usedRecovery = true;
+            }
+        }
+
+        // ==============================================================
+        // RESULT EVALUATION
+        // ==============================================================
+        if (!isValid) {
+            userLogService.logEvent(userId, "2FA_FAILED", clientIp, userAgent);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid 6-digit code or recovery code.");
+        }
+
+        // Consume temporary handoff token so it cannot be used again
+        temp2faStore.remove(request.tempToken());
+
+        // Clean up any stale sessions from this device
+        userSessionRepository.deleteByUserIdAndIpAddressAndUserAgent(userId, clientIp, userAgent);
+
+        // Mint session token (32-byte CSPRNG + SHA-256 hash)
+        String rawSessionToken = passwordService.generateSecureToken();
+        String sessionHash = passwordService.hashToken(rawSessionToken);
+
+        UserSession session = new UserSession(userId, sessionHash, clientIp, userAgent);
+        userSessionRepository.save(session);
+
+        // Audit log
+        userLogService.logEvent(userId, usedRecovery ? "2FA_RECOVERY_LOGIN" : "LOGIN_SUCCESS", clientIp, userAgent);
+        System.out.println("2FA LOGIN SUCCESS for user: " + user.getEmail() + (usedRecovery ? " (via Recovery Code)" : " (via Authenticator App)"));
+
+        // Issue HttpOnly, Secure, SameSite=Strict cookie (12h timeout)
+        ResponseCookie cookie = ResponseCookie.from("SESSIONID", rawSessionToken)
+                .httpOnly(true).secure(true).sameSite("Strict").path("/").maxAge(43200).build();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body("2FA verified! Login successful.");
     }
 
 }
