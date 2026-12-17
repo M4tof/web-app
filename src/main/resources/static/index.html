@@ -1,61 +1,225 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script src="/js/env-badge.js" defer></script>
     <meta charset="UTF-8">
-    <title>Home</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MemeHub - Main Feed</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="stylesheet" href="/css/global.css">
+    <script src="/js/env-badge.js" defer></script>
     <style>
-        .nav-card {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-            align-items: center;
-            justify-content: center;
-            max-width: 400px;
-            margin: 5rem auto;
-            text-align: center;
-        }
-        .btn-link {
+        /* 1. Top Header Bar (Brand on left, Auth Buttons on right) */
+        .top-header {
+            max-width: 1200px;
             width: 100%;
-            display: inline-block;
-            text-decoration: none;
-            background-color: var(--primary);
-            color: #0f172a;
-            padding: 0.75rem 1.5rem;
-            border-radius: 6px;
-            font-weight: 600;
-            transition: background-color 0.2s ease;
+            margin: 0 auto;
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         }
-        .btn-link:hover {
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            text-decoration: none;
+        }
+
+        .brand-text h1 {
+            font-size: 1.75rem;
+            color: var(--primary);
+            line-height: 1.1;
+        }
+
+        .brand-text p {
+            font-size: 0.8rem;
+            color: var(--muted-color);
+            margin-top: 0.2rem;
+        }
+
+        .auth-actions {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .btn-nav {
+            padding: 0.55rem 1.15rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .btn-nav-primary {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-nav-primary:hover {
             background-color: var(--primary-hover);
+        }
+
+        .btn-nav-secondary {
+            background-color: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-color);
+        }
+
+        .btn-nav-secondary:hover {
+            background-color: var(--border);
+        }
+
+        /* 2. Tabs Row */
+        .tabs-container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 1.75rem auto 0 auto;
+            padding: 0 1.5rem;
+            display: flex;
+            position: relative;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.35rem;
+        }
+
+        .tab-btn {
+            background-color: #120e1e;
+            color: var(--muted-color);
+            border: 2px solid var(--border);
+            padding: 0.65rem 1.5rem;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            position: relative;
+            margin-bottom: -2px; /* Overlaps top border of the box below */
+        }
+
+        .tab-btn:hover {
+            color: var(--text-color);
+            background-color: #181426;
+        }
+
+        /* Active Tab Merging into the Main Box */
+        .tab-btn.active {
+            background-color: var(--card-bg);
+            color: #ffffff;
+            border-color: var(--primary);
+            border-bottom-color: var(--card-bg); /* Erases the bottom border line to connect */
+            z-index: 2;
+        }
+
+        /* 3. Wide Main Feed Box */
+        .feed-container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto 3rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .feed-box {
+            background-color: var(--card-bg);
+            border: 2px solid var(--primary); /* Vibrant Magenta outline */
+            border-radius: 10px;
+            min-height: 550px;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.7);
+        }
+
+        .placeholder-content {
+            text-align: center;
+            color: var(--muted-color);
+            padding: 6rem 1rem;
         }
     </style>
 </head>
 <body>
 
-<main class="card nav-card">
-    <h2>Welcome</h2>
-    <p style="color: var(--muted-color); font-size: 0.9rem;">Choose an action below:</p>
+<!-- 1. Top Bar: Brand on Left, Auth on Right -->
+<header class="top-header">
+    <a href="/index.html" class="brand-group" title="Return to Home">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo" width="56" height="56" style="width: 56px; height: 56px; object-fit: contain;">
+        <div class="brand-text">
+            <h1>MemeHub</h1>
+            <p>Cybersecurity & Meme Microblog Platform</p>
+        </div>
+    </a>
 
-    <a href="/register/register.html" class="btn-link">Create an Account</a>
-    <a href="/loggin/loggin.html" class="btn-link">Sign In</a>
+    <!-- Dynamic Auth Buttons -->
+    <div class="auth-actions" id="auth-actions">
+        <a href="/loggin/loggin.html" class="btn-nav btn-nav-secondary" id="loginBtn">Login</a>
+        <a href="/register/register.html" class="btn-nav btn-nav-primary" id="registerBtn">Register</a>
+    </div>
+</header>
+
+<!-- 2. Tabs Row: Sitting right on top of the box -->
+<div class="tabs-container">
+    <nav class="nav-tabs">
+        <a href="/poczekalnia.html" class="tab-btn" id="tab-waiting">Poczekalnia</a>
+        <a href="/index.html" class="tab-btn active" id="tab-main">Main</a>
+        <a href="/about.html" class="tab-btn" id="tab-about">About Us</a>
+    </nav>
+</div>
+
+<!-- 3. Stretched Main Feed Container -->
+<main class="feed-container">
+    <div class="feed-box" id="feed-box">
+        <div class="placeholder-content">
+            <h3 style="color: var(--text-color); font-size: 1.4rem; margin-bottom: 0.75rem;">Main Feed</h3>
+            <p style="font-size: 1rem;">Meme posts with &ge; 5 net upvotes will appear here!</p>
+        </div>
+    </div>
 </main>
 
+<!-- Session & State Script -->
 <script>
     document.addEventListener('DOMContentLoaded', async () => {
+        const authActions = document.getElementById('auth-actions');
+
         try {
             const res = await fetch('/api/me');
+
             if (res.ok) {
-                const data = await res.json();
-                const signInBtn = document.querySelector('a[href="/loggin/loggin.html"]');
-                if (signInBtn) {
-                    signInBtn.href = '/dashboard/dashboard.html';
-                    signInBtn.textContent = 'Go to Dashboard (' + data.email + ')';
-                    signInBtn.style.backgroundColor = 'var(--success, #4ade80)';
-                }
+                const user = await res.json();
+                const username = user.email.split('@')[0];
+
+                authActions.innerHTML = `
+                        <a href="/create-post.html" class="btn-nav btn-nav-primary" style="background-color: var(--success, #34d399); color: #0c0a14;">
+                            + Post Meme
+                        </a>
+                        <a href="/dashboard/dashboard.html" class="btn-nav btn-nav-secondary">
+                            Dashboard (${escapeHtml(username)})
+                        </a>
+                        <button type="button" class="btn-nav btn-nav-secondary" id="quickLogoutBtn" style="color: var(--error, #fb7185);">
+                            Sign Out
+                        </button>
+                    `;
+
+                document.getElementById('quickLogoutBtn').addEventListener('click', async () => {
+                    await fetch('/api/logout', { method: 'POST' });
+                    window.location.reload();
+                });
             }
-        } catch (e) {}
+        } catch (err) {}
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
+        }
     });
 </script>
 

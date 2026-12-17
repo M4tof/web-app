@@ -39,6 +39,9 @@ public class User {
     @Column(name = "is_2fa_enabled", nullable = false)
     private boolean is2faEnabled = false;
 
+    @Column(name = "is_banned", nullable = false)
+    private boolean isBanned = false;
+
     @Column(name = "reset_token_hash", length = 64)
     private String resetTokenHash;
 
@@ -84,4 +87,6 @@ public class User {
     public void setResetExpiresAt(Instant resetExpiresAt) { this.resetExpiresAt = resetExpiresAt; }
     public String getTotpSecret() {return totpSecret;}
     public void setTotpSecret(String totpSecret) {this.totpSecret = totpSecret;}
+    public Boolean getIsBanned() {return isBanned;}
+    public void setBanned(boolean banned) {this.isBanned = banned;}
 }
