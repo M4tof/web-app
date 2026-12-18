@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post a Meme - MemeHub</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/global.css">
+    <script src="/js/env-badge.js" defer></script>
+    <script src="create-post.js" defer></script>
+    <style>
+        /* Image Preview Box */
+        .preview-box {
+            width: 100%;
+            min-height: 180px;
+            background-color: #0c0a14;
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 0.5rem;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .preview-box img {
+            max-width: 100%;
+            max-height: 350px;
+            display: none;
+            object-fit: contain;
+        }
+
+        /* Tags Input and Chips Container */
+        .tags-wrapper {
+            position: relative;
+        }
+
+        .tags-box {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            padding: 0.5rem;
+            background-color: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            min-height: 44px;
+            align-items: center;
+        }
+
+        .tag-chip {
+            background-color: #240a1b;
+            color: var(--primary);
+            border: 1px solid #831843;
+            padding: 0.2rem 0.6rem;
+            border-radius: 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .tag-chip .remove-tag {
+            cursor: pointer;
+            color: var(--muted-color);
+            font-weight: bold;
+        }
+
+        .tag-chip .remove-tag:hover {
+            color: var(--error);
+        }
+
+        .tag-input-inline {
+            border: none !important;
+            background: transparent !important;
+            outline: none !important;
+            color: var(--text-color);
+            flex: 1;
+            min-width: 120px;
+            padding: 0.2rem !important;
+            font-size: 0.9rem;
+        }
+
+        /* Autocomplete dropdown */
+        .suggestions-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin-top: 0.25rem;
+            z-index: 50;
+            max-height: 150px;
+            overflow-y: auto;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+            display: none;
+        }
+
+        .suggestion-item {
+            padding: 0.5rem 0.85rem;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: var(--text-color);
+        }
+
+        .suggestion-item:hover {
+            background-color: var(--border);
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+<header class="banner">
+    <a href="/index.html" class="brand-home" title="Return to Home">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo" width="64" height="64" style="width: 64px; height: 64px; object-fit: contain;">
+    </a>
+    <h1>Create Meme Post</h1>
+    <p>Post to the Waiting Room (Poczekalnia)</p>
+</header>
+
+<main class="container" style="max-width: 580px;">
+    <section class="card">
+        <form id="post-form" novalidate>
+
+            <!-- 1. Post Title -->
+            <div class="form-group">
+                <label for="titleInput">Title</label>
+                <input
+                        type="text"
+                        id="titleInput"
+                        placeholder="Give your meme a catchy title..."
+                        maxlength="255"
+                        required
+                >
+            </div>
+
+            <!-- 2. Image Picker & Live Preview -->
+            <div class="form-group">
+                <label for="imageFileInput">Meme Image (.png, .jpg, .webp, .gif - Max 10MB)</label>
+                <input type="file" id="imageFileInput" accept="image/png, image/jpeg, image/webp, image/gif" required>
+
+                <div class="preview-box" id="previewBox">
+                    <span id="previewPlaceholder" style="color: var(--muted-color); font-size: 0.85rem;">No image selected</span>
+                    <img id="previewImg" alt="Selected meme preview">
+                </div>
+            </div>
+
+            <!-- 3. Dynamic Tags with Autocomplete -->
+            <div class="form-group">
+                <label>Tags (Press Enter or comma to add tag)</label>
+                <div class="tags-wrapper">
+                    <div class="tags-box" id="tagsBox">
+                        <!-- Tag chips appear here -->
+                        <input
+                                type="text"
+                                id="tagInput"
+                                class="tag-input-inline"
+                                placeholder="e.g. gaming, mgs..."
+                                autocomplete="off"
+                        >
+                    </div>
+                    <div class="suggestions-dropdown" id="suggestionsDropdown"></div>
+                </div>
+                <small style="color: var(--muted-color); font-size: 0.75rem;">Example: typing "mgs" creates dynamic community <code>/tag/mgs</code></small>
+            </div>
+
+            <button type="submit" id="submitPostBtn" class="btn-primary" style="margin-top: 1rem;">
+                Post Meme to Poczekalnia
+            </button>
+        </form>
+
+        <div style="text-align: center; margin-top: 1.25rem;">
+            <a href="/index.html" style="color: var(--muted-color); text-decoration: none; font-size: 0.9rem;">
+                ← Back to Home
+            </a>
+        </div>
+    </section>
+
+    <!-- Status Box -->
+    <section class="card" style="margin-top: 1.25rem;">
+        <h2>Status</h2>
+        <div id="output" class="output-box">
+            Ready to create post.
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

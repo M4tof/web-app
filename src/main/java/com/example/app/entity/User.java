@@ -87,6 +87,6 @@ public class User {
     public void setResetExpiresAt(Instant resetExpiresAt) { this.resetExpiresAt = resetExpiresAt; }
     public String getTotpSecret() {return totpSecret;}
     public void setTotpSecret(String totpSecret) {this.totpSecret = totpSecret;}
-    public Boolean getIsBanned() {return isBanned;}
+    public Boolean isBanned() {return isBanned;}
     public void setBanned(boolean banned) {this.isBanned = banned;}
 }

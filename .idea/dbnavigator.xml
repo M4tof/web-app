@@ -44,7 +44,9 @@
     <last-used-providers />
   </component>
   <component name="DBNavigator.Project.DatabaseFileManager">
-    <open-files />
+    <open-files>
+      <object connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" object-ref="schemas/app_auth/tables/posts" />
+    </open-files>
   </component>
   <component name="DBNavigator.Project.DatabasePrerequisiteManager">
     <prerequisites />
@@ -54,6 +56,7 @@
     <connection id="1103be0f-a533-48f4-a8bf-3f3990a73436" />
   </component>
   <component name="DBNavigator.Project.DatasetFilterManager">
+    <filter-actions connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" dataset="app_auth.posts" active-filter-id="EMPTY_FILTER" />
     <filter-actions connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" dataset="app_auth.users" active-filter-id="b9a29036-521e-4f48-a83e-02839b1379ed">
       <filter id="b9a29036-521e-4f48-a83e-02839b1379ed" name="Filter" temporary="false" custom-name="false" type="basic" join-type="AND" />
     </filter-actions>
