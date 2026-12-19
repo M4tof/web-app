@@ -1,16 +1,11 @@
 package com.example.app.controller;
 
-import com.example.app.entity.Post;
-import com.example.app.entity.Tag;
-import com.example.app.entity.User;
-import com.example.app.entity.UserSession;
-import com.example.app.repository.PostRepository;
-import com.example.app.repository.TagRepository;
-import com.example.app.repository.UserRepository;
-import com.example.app.repository.UserSessionRepository;
+import com.example.app.entity.*;
+import com.example.app.repository.*;
 import com.example.app.service.FileSecurityService;
 import com.example.app.service.PasswordService;
 import com.example.app.service.RateLimitingService;
+import com.example.app.service.UserLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -37,7 +32,10 @@ public class PostController {
     private final TagRepository tagRepository;
     private final PostRepository postRepository;
     private final FileSecurityService fileSecurityService;
-    private final RateLimitingService rateLimitingService; // 1. Injected
+    private final UserLogService userLogService;
+    private final RateLimitingService rateLimitingService;
+    private final CommentRepository commentRepository;
+    private final PostVoteRepository postVoteRepository;
 
     private static final String UPLOAD_DIR = "uploads";
 
@@ -47,14 +45,20 @@ public class PostController {
                           TagRepository tagRepository,
                           PostRepository postRepository,
                           FileSecurityService fileSecurityService,
-                          RateLimitingService rateLimitingService) {
+                          UserLogService userLogService,
+                          RateLimitingService rateLimitingService,
+                          PostVoteRepository postVoteRepository,
+                          CommentRepository commentRepository) {
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
         this.passwordService = passwordService;
         this.tagRepository = tagRepository;
         this.postRepository = postRepository;
+        this.userLogService = userLogService;
         this.fileSecurityService = fileSecurityService;
         this.rateLimitingService = rateLimitingService;
+        this.postVoteRepository = postVoteRepository;
+        this.commentRepository = commentRepository;
     }
 
     @GetMapping("/api/tags/suggest")
@@ -222,4 +226,246 @@ public class PostController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
+
+    @GetMapping("/api/posts/waiting")
+    public ResponseEntity<List<com.example.app.dto.PostDtos.PostResponse>> getWaitingPosts(
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+
+        // Check if caller is authenticated (to highlight their existing votes)
+        Long currentUserId = null;
+        if (sessionToken != null && !sessionToken.isBlank()) {
+            String hash = passwordService.hashToken(sessionToken);
+            var sessionOpt = userSessionRepository.findBySessionTokenHash(hash);
+            if (sessionOpt.isPresent()) {
+                currentUserId = sessionOpt.get().getUserId();
+            }
+        }
+
+        final Long finalUserId = currentUserId;
+        List<Post> posts = postRepository.findAllByIsPromotedFalseAndIsDeletedFalseOrderByCreatedAtDesc();
+
+        List<com.example.app.dto.PostDtos.PostResponse> response = posts.stream().map(p -> {
+            User author = userRepository.findById(p.getUserId()).orElse(null);
+            String authorName = (author != null) ? author.getEmail().split("@")[0] : "anonymous";
+            List<String> tagList = p.getTags().stream().map(Tag::getName).toList();
+
+            int userVote = 0;
+            if (finalUserId != null) {
+                userVote = postVoteRepository.findByUserIdAndPostId(finalUserId, p.getId())
+                        .map(PostVote::getVote)
+                        .orElse((short) 0);
+            }
+
+            return new com.example.app.dto.PostDtos.PostResponse(
+                    p.getId(),
+                    p.getTitle(),
+                    p.getImagePath(),
+                    p.getScore(),
+                    tagList,
+                    authorName,
+                    p.getCreatedAt().toString(),
+                    userVote
+            );
+        }).toList();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/api/posts/{postId}/vote")
+    public ResponseEntity<?> voteOnPost(
+            @PathVariable Long postId,
+            @RequestBody com.example.app.dto.PostDtos.VoteRequest request, HttpServletRequest httpRequest,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+
+        String clientIp = RateLimitingService.getClientIp(httpRequest);
+        String userAgent = httpRequest.getHeader("User-Agent");
+
+        // 1. Auth Guard (Only logged in users can vote)
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("You must sign in to vote.");
+        }
+
+        String sessionHash = passwordService.hashToken(sessionToken);
+        var sessionOpt = userSessionRepository.findBySessionTokenHash(sessionHash);
+        if (sessionOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session invalid or expired.");
+        }
+
+        Long userId = sessionOpt.get().getUserId();
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null || user.isBanned()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Your account is not permitted to vote.");
+        }
+
+        // 2. Validate vote direction (+1 or -1)
+        if (request.vote() != 1 && request.vote() != -1) {
+            return ResponseEntity.badRequest().body("Vote must be +1 or -1.");
+        }
+
+        Optional<Post> postOpt = postRepository.findById(postId);
+        if (postOpt.isEmpty() || postOpt.get().isDeleted()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Post not found or is read-only.");
+        }
+
+        Post post = postOpt.get();
+        short targetVote = (short) request.vote();
+        int delta;
+        int resultingUserVote;
+
+        Optional<com.example.app.entity.PostVote> existingVoteOpt = postVoteRepository.findByUserIdAndPostId(userId, postId);
+
+        if (existingVoteOpt.isPresent()) {
+            com.example.app.entity.PostVote existing = existingVoteOpt.get();
+
+            if (existing.getVote() == targetVote) {
+                // Clicking the same arrow cancels the vote!
+                delta = -targetVote;
+                postVoteRepository.delete(existing);
+                resultingUserVote = 0;
+            } else {
+                // Switching from +1 to -1 (delta -2) or -1 to +1 (delta +2)
+                delta = targetVote - existing.getVote();
+                existing.setVote(targetVote);
+                postVoteRepository.save(existing);
+                resultingUserVote = targetVote;
+            }
+        } else {
+            // New vote (+1 or -1)
+            delta = targetVote;
+            postVoteRepository.save(new com.example.app.entity.PostVote(postId, userId, targetVote));
+            resultingUserVote = targetVote;
+        }
+
+        // Update score in posts table
+        post.setScore(post.getScore() + delta);
+
+        // ==============================================================
+        // STATE MACHINE PROMOTION (NFR-21): >= 5 Net Votes Graduated to Main!
+        // ==============================================================
+        if (!post.isPromoted() && post.getScore() >= 5) {
+            post.setPromoted(true);
+            userLogService.logEvent(post.getUserId(), "POST_PROMOTED_TO_MAIN", clientIp, userAgent);
+            System.out.println("★ PROMOTION: Post #" + post.getId() + " achieved score " + post.getScore() + " -> Graduated to Main Feed!");
+        }
+
+        postRepository.save(post);
+
+
+
+        return ResponseEntity.ok(new com.example.app.dto.PostDtos.VoteResponse(post.getScore(), resultingUserVote));
+    }
+
+    @GetMapping("/api/posts/main")
+    public ResponseEntity<List<com.example.app.dto.PostDtos.PostResponse>> getMainPosts(
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+
+        Long currentUserId = null;
+        if (sessionToken != null && !sessionToken.isBlank()) {
+            String hash = passwordService.hashToken(sessionToken);
+            var sessionOpt = userSessionRepository.findBySessionTokenHash(hash);
+            if (sessionOpt.isPresent()) {
+                currentUserId = sessionOpt.get().getUserId();
+            }
+        }
+
+        final Long finalUserId = currentUserId;
+        List<Post> posts = postRepository.findAllByIsPromotedTrueAndIsDeletedFalseOrderByCreatedAtDesc();
+
+        List<com.example.app.dto.PostDtos.PostResponse> response = posts.stream().map(p -> {
+            User author = userRepository.findById(p.getUserId()).orElse(null);
+            String authorName = (author != null) ? author.getEmail().split("@")[0] : "anonymous";
+            List<String> tagList = p.getTags().stream().map(Tag::getName).toList();
+
+            int userVote = 0;
+            if (finalUserId != null) {
+                userVote = postVoteRepository.findByUserIdAndPostId(finalUserId, p.getId())
+                        .map(PostVote::getVote)
+                        .orElse((short) 0);
+            }
+
+            return new com.example.app.dto.PostDtos.PostResponse(
+                    p.getId(),
+                    p.getTitle(),
+                    p.getImagePath(),
+                    p.getScore(),
+                    tagList,
+                    authorName,
+                    p.getCreatedAt().toString(),
+                    userVote
+            );
+        }).toList();
+
+        return ResponseEntity.ok(response);
+    }
+
+    public record CreateCommentRequest(String content, String provenance) {}
+    public record CommentResponse(Long id, String author, String content, String provenance, String createdAt) {}
+    // 1. GET Comments for a post (Publicly readable)
+    @GetMapping("/api/posts/{postId}/comments")
+    public ResponseEntity<List<CommentResponse>> getComments(@PathVariable Long postId) {
+        List<com.example.app.entity.Comment> comments = commentRepository.findAllByPostIdAndIsDeletedFalseOrderByCreatedAtAsc(postId);
+
+        List<CommentResponse> response = comments.stream().map(c -> {
+            User author = userRepository.findById(c.getUserId()).orElse(null);
+            String authorName = (author != null) ? author.getEmail().split("@")[0] : "anonymous";
+            return new CommentResponse(c.getId(), authorName, c.getContent(), c.getProvenance(), c.getCreatedAt().toString());
+        }).toList();
+
+        return ResponseEntity.ok(response);
+    }
+
+    // 2. POST a comment (Only logged-in non-banned users)
+    @PostMapping("/api/posts/{postId}/comments")
+    public ResponseEntity<?> addComment(
+            @PathVariable Long postId,
+            @RequestBody CreateCommentRequest request,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        String clientIp = RateLimitingService.getClientIp(httpRequest);
+        String userAgent = httpRequest.getHeader("User-Agent");
+
+        // Auth verification
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("You must sign in to comment.");
+        }
+
+        String sessionHash = passwordService.hashToken(sessionToken);
+        var sessionOpt = userSessionRepository.findBySessionTokenHash(sessionHash);
+        if (sessionOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session expired.");
+        }
+
+        User user = userRepository.findById(sessionOpt.get().getUserId()).orElse(null);
+        if (user == null || user.isBanned()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Your account is not permitted to comment.");
+        }
+
+        // Validate content (Stored XSS check)
+        if (request.content() == null || request.content().isBlank()) {
+            return ResponseEntity.badRequest().body("Comment cannot be empty.");
+        }
+        String cleanContent = HtmlUtils.htmlEscape(request.content().trim());
+        if (cleanContent.length() > 500) {
+            return ResponseEntity.badRequest().body("Comment exceeds maximum allowed length of 500 characters.");
+        }
+
+        Optional<Post> postOpt = postRepository.findById(postId);
+        if (postOpt.isEmpty() || postOpt.get().isDeleted()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Post not found or is read-only.");
+        }
+
+        String provenance = (request.provenance() != null && !request.provenance().isBlank())
+                ? request.provenance().trim()
+                : "Main";
+
+        // Save comment
+        com.example.app.entity.Comment comment = new com.example.app.entity.Comment(postId, user.getId(), cleanContent, provenance);
+        com.example.app.entity.Comment saved = commentRepository.save(comment);
+
+        String authorName = user.getEmail().split("@")[0];
+        return ResponseEntity.ok(new CommentResponse(saved.getId(), authorName, saved.getContent(), saved.getProvenance(), saved.getCreatedAt().toString()));
+    }
+
+
 }

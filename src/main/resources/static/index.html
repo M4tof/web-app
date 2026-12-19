@@ -3,6 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="/js/feed.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            initFeed({
+                endpoint: '/api/posts/main',
+                containerId: 'main-feed',
+                provenance: 'Main',
+                emptyTitle: 'The Main Feed is currently empty!',
+                emptySubtitle: 'Vote on memes in <a href="/waiting_room/waiting_room.html" style="color: var(--primary);">Poczekalnia</a> to promote them here (needs &ge; 5 votes).'
+            });
+        });
+    </script>
     <title>MemeHub - Main Feed</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="stylesheet" href="/css/global.css">
@@ -170,7 +182,7 @@
 <!-- 2. Tabs Row: Sitting right on top of the box -->
 <div class="tabs-container">
     <nav class="nav-tabs">
-        <a href="/poczekalnia.html" class="tab-btn" id="tab-waiting">Poczekalnia</a>
+        <a href="/waiting_room/waiting_room.html" class="tab-btn" id="tab-waiting">Waiting Queue</a>
         <a href="/index.html" class="tab-btn active" id="tab-main">Main</a>
         <a href="/about.html" class="tab-btn" id="tab-about">About Us</a>
     </nav>
@@ -178,11 +190,8 @@
 
 <!-- 3. Stretched Main Feed Container -->
 <main class="feed-container">
-    <div class="feed-box" id="feed-box">
-        <div class="placeholder-content">
-            <h3 style="color: var(--text-color); font-size: 1.4rem; margin-bottom: 0.75rem;">Main Feed</h3>
-            <p style="font-size: 1rem;">Meme posts with &ge; 5 net upvotes will appear here!</p>
-        </div>
+    <div class="feed-box" id="main-feed">
+        <p style="color: var(--muted-color); font-size: 0.95rem; margin-top: 2rem;">Loading Main Feed...</p>
     </div>
 </main>
 

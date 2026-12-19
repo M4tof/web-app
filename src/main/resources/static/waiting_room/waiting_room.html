@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MemeHub - Poczekalnia</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/global.css">
+    <script src="/js/env-badge.js" defer></script>
+    <script src="/js/feed.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            initFeed({
+                endpoint: '/api/posts/waiting',
+                containerId: 'waiting-feed',
+                provenance: 'Waiting',
+                emptyTitle: 'Waiting room is empty!',
+                emptySubtitle: 'Be the first to post a meme.'
+            });
+        });
+    </script>
+    <style>
+        /* Top Navigation Header */
+        .top-header {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            text-decoration: none;
+        }
+
+        .brand-text h1 {
+            font-size: 1.75rem;
+            color: var(--primary);
+            line-height: 1.1;
+        }
+
+        .brand-text p {
+            font-size: 0.8rem;
+            color: var(--muted-color);
+            margin-top: 0.2rem;
+        }
+
+        .auth-actions {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .btn-nav {
+            padding: 0.55rem 1.15rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-nav-primary {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-nav-secondary {
+            background-color: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-color);
+        }
+
+        /* Tabs Row */
+        .tabs-container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 1.75rem auto 0 auto;
+            padding: 0 1.5rem;
+            display: flex;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.35rem;
+        }
+
+        .tab-btn {
+            background-color: #120e1e;
+            color: var(--muted-color);
+            border: 2px solid var(--border);
+            padding: 0.65rem 1.5rem;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            margin-bottom: -2px;
+        }
+
+        /* Active Tab Merging into the Main Box */
+        .tab-btn.active {
+            background-color: var(--card-bg);
+            color: #ffffff;
+            border-color: var(--primary);
+            border-bottom-color: var(--card-bg);
+            z-index: 2;
+        }
+
+        /* Feed Box */
+        .feed-container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto 3rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .feed-box {
+            background-color: var(--card-bg);
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            min-height: 550px;
+            padding: 2rem;
+            box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        /* Meme Post Card Design (From User Drawing) */
+        .meme-card {
+            background-color: #0d0a14;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            max-width: 720px;
+            width: 100%;
+            padding: 1.5rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .card-header-layout {
+            display: flex;
+            gap: 1.25rem;
+            align-items: flex-start;
+        }
+
+        /* Vertical Score Box on the Edge (From Drawing) */
+        .score-edge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #181426;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.4rem 0.6rem;
+            min-width: 48px;
+            user-select: none;
+        }
+
+        .score-arrow {
+            color: var(--muted-color);
+            font-size: 0.85rem;
+            line-height: 1;
+        }
+
+        .score-arrow-btn {
+            background: transparent;
+            border: none;
+            color: var(--muted-color);
+            font-size: 1.15rem;
+            cursor: pointer;
+            padding: 0.1rem 0.35rem;
+            transition: all 0.15s ease;
+            line-height: 1;
+        }
+
+        .score-arrow-btn:hover {
+            color: var(--text-color);
+            transform: scale(1.2);
+        }
+
+        /* Active upvote turns glowing magenta */
+        .score-arrow-btn.voted-up {
+            color: var(--primary);
+            font-weight: 800;
+            text-shadow: 0 0 8px rgba(244, 63, 94, 0.5);
+        }
+
+        /* Active downvote turns soft red */
+        .score-arrow-btn.voted-down {
+            color: var(--error);
+            font-weight: 800;
+            text-shadow: 0 0 8px rgba(251, 113, 133, 0.5);
+        }
+
+        .score-value {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 0.2rem 0;
+        }
+
+        .title-meta-group {
+            flex: 1;
+        }
+
+        .meme-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--text-color);
+            line-height: 1.25;
+            margin-bottom: 0.35rem;
+        }
+
+        .meme-meta {
+            font-size: 0.8rem;
+            color: var(--muted-color);
+        }
+
+        .post-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-top: 0.4rem;
+        }
+
+        .tag-pill {
+            background-color: #240a1b;
+            color: var(--primary);
+            border: 1px solid #831843;
+            padding: 0.15rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        /* Image in the Middle (From Drawing) */
+        .meme-img-container {
+            width: 100%;
+            background-color: #07050a;
+            border-radius: 6px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .meme-img-container img {
+            max-width: 100%;
+            max-height: 650px;
+            display: block;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<header class="top-header">
+    <a href="/index.html" class="brand-group">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo" width="56" height="56" style="width: 56px; height: 56px; object-fit: contain;">
+        <div class="brand-text">
+            <h1>MemeHub</h1>
+            <p>Poczekalnia (Waiting Room)</p>
+        </div>
+    </a>
+
+    <div class="auth-actions" id="auth-actions">
+        <a href="/loggin/loggin.html" class="btn-nav btn-nav-secondary">Login</a>
+        <a href="/register/register.html" class="btn-nav btn-nav-primary">Register</a>
+    </div>
+</header>
+
+<!-- Tabs: Poczekalnia is Active -->
+<div class="tabs-container">
+    <nav class="nav-tabs">
+        <a href="/waiting_room/waiting_room.html" class="tab-btn active" id="tab-waiting">Waiting Queue</a>
+        <a href="/index.html" class="tab-btn" id="tab-main">Main</a>
+        <a href="/about.html" class="tab-btn" id="tab-about">About Us</a>
+    </nav>
+</div>
+
+<!-- Feed Box containing Meme Cards -->
+<main class="feed-container">
+    <div class="feed-box" id="waiting-feed">
+        <p style="color: var(--muted-color); font-size: 0.95rem; margin-top: 2rem;">Loading memes from the Waiting Queue...</p>
+    </div>
+</main>
+
+</body>
+</html>
