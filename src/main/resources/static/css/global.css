@@ -698,3 +698,37 @@ button[type="submit"]:hover,
     border: 1px dashed var(--border);
     text-align: center;
 }
+
+.card-actions-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+    margin-top: 0.25rem;
+}
+
+.btn-share {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted-color);
+    padding: 0.35rem 0.75rem;
+    font-size: 0.8rem;
+    border-radius: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: all 0.2s ease;
+}
+
+.btn-share:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background-color: rgba(244, 63, 94, 0.05);
+}
+
+.btn-share.copied {
+    border-color: var(--success, #34d399);
+    color: var(--success, #34d399);
+}

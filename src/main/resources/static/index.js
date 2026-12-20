@@ -13,10 +13,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             const username = user.email.split('@')[0];
 
             authActions.innerHTML = `
-                <a href="/create/create-post.html" class="btn-nav btn-nav-primary" style="background-color: var(--success, #34d399); color: #0c0a14;">
+                <a href="/create" class="btn-nav btn-nav-primary" style="background-color: var(--success, #34d399); color: #0c0a14;">
                     + Post Meme
                 </a>
-                <a href="/dashboard/dashboard.html" class="btn-nav btn-nav-secondary">
+                <a href="/dashboard" class="btn-nav btn-nav-secondary">
                     Dashboard (${escapeHtml(username)})
                 </a>
                 <button type="button" class="btn-nav btn-nav-secondary" id="logoutBtn" style="color: var(--error, #fb7185);">
@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             feedContainer.innerHTML = `
                 <div style="text-align: center; color: var(--muted-color); padding: 5rem 1rem;">
                     <h3>The Main Feed is currently empty!</h3>
-                    <p style="margin-top: 0.5rem;">Vote on memes in <a href="/waiting_room/waiting_room.html" style="color: var(--primary);">Poczekalnia</a> to promote them here (needs &ge; 5 votes).</p>
+                    <p style="margin-top: 0.5rem;">Vote on memes in <a href="/waiting-room" style="color: var(--primary);">Poczekalnia</a> to promote them here (needs &ge; 5 votes).</p>
                 </div>
             `;
             return;
@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 `
                 : `
                 <div class="guest-comment-notice">
-                    <a href="/loggin/loggin.html" style="color: var(--primary); text-decoration: none; font-weight: 600;">Sign in</a> to join the conversation.
+                    <a href="/login" style="color: var(--primary); text-decoration: none; font-weight: 600;">Sign in</a> to join the conversation.
                 </div>
                 `;
 
@@ -154,7 +154,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     if (res.status === 401) {
                         alert("You must sign in to leave a comment!");
-                        window.location.href = '/loggin/loggin.html';
+                        window.location.href = '/login';
                         return;
                     }
 
@@ -185,7 +185,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (res.status === 401) {
                 alert("You must sign in to vote!");
-                window.location.href = '/loggin/loggin.html';
+                window.location.href = '/login';
                 return;
             }
             if (!res.ok) return;

@@ -3,11 +3,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const res = await fetch('/api/me');
         if (!res.ok) {
-            window.location.replace('/loggin/loggin.html');
+            window.location.replace('/login');
             return;
         }
     } catch (e) {
-        window.location.replace('/loggin/loggin.html');
+        window.location.replace('/login');
         return;
     }
 

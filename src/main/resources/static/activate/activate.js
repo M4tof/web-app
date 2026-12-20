@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const email = params.get('email');
 
     if (!token || !email) {
-        renderState('error', 'Missing Information', 'The activation link is incomplete or malformed.', '/register/register.html', 'Go to Registration');
+        renderState('error', 'Missing Information', 'The activation link is incomplete or malformed.', '/register', 'Go to Registration');
         return;
     }
 
@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 'success',
                 'Account Activated!',
                 `Welcome aboard! Your account (<strong>${escapeHtml(email)}</strong>) is now verified.`,
-                '/index.html',
+                '/',
                 'Proceed to Login'
             );
 
@@ -46,13 +46,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 'error',
                 'Activation Failed',
                 responseText || 'This link is invalid or your account has already been activated.',
-                '/index.html',
+                '/',
                 'Return to Home'
             );
         }
 
     } catch (err) {
-        renderState('error', 'Connection Error', 'Could not reach the server to verify your account.', '/index.html', 'Return to Home');
+        renderState('error', 'Connection Error', 'Could not reach the server to verify your account.', '/', 'Return to Home');
     }
 
     // Handles the "Resend Activation Link" button click
@@ -76,7 +76,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 'success',
                 'Check Your Email!',
                 resText || 'A brand new activation link has been sent to your inbox.',
-                '/index.html',
+                '/',
                 'Return to Home'
             );
         } catch (err) {

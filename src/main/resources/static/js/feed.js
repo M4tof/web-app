@@ -17,10 +17,10 @@ async function initFeed(config) {
 
             if (authActions) {
                 authActions.innerHTML = `
-                    <a href="/create/create-post.html" class="btn-nav btn-nav-primary" style="background-color: var(--success, #34d399); color: #0c0a14;">
+                    <a href="/create" class="btn-nav btn-nav-primary" style="background-color: var(--success, #34d399); color: #0c0a14;">
                         + Post Meme
                     </a>
-                    <a href="/dashboard/dashboard.html" class="btn-nav btn-nav-secondary">
+                    <a href="/dashboard" class="btn-nav btn-nav-secondary">
                         Dashboard (${escapeHtml(username)})
                     </a>
                     <button type="button" class="btn-nav btn-nav-secondary" id="logoutBtn" style="color: var(--error, #fb7185);">
@@ -83,7 +83,7 @@ async function initFeed(config) {
                 `
                 : `
                 <div class="guest-comment-notice">
-                    <a href="/loggin/loggin.html" style="color: var(--primary); text-decoration: none; font-weight: 600;">Sign in</a> to join the conversation.
+                    <a href="/login" style="color: var(--primary); text-decoration: none; font-weight: 600;">Sign in</a> to join the conversation.
                 </div>
                 `;
 
@@ -129,6 +129,13 @@ async function initFeed(config) {
                         <div class="comment-list" id="comment-list-${post.id}"></div>
                         ${commentFormHtml}
                     </div>
+                </div>
+                
+                <!-- Share / Direct Link Action Bar -->
+                <div class="card-actions-bar">
+                    <button type="button" class="btn-share" data-id="${post.id}">
+                        🔗 Share Link
+                    </button>
                 </div>
             `;
 
@@ -183,7 +190,7 @@ async function initFeed(config) {
 
                     if (res.status === 401) {
                         alert("You must sign in to leave a comment!");
-                        window.location.href = '/loggin/loggin.html';
+                        window.location.href = '/login';
                         return;
                     }
 
@@ -196,6 +203,26 @@ async function initFeed(config) {
                     }
                 } catch (e) {
                     alert("Network error posting comment.");
+                }
+            });
+        });
+
+        document.querySelectorAll('.btn-share').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const postId = btn.dataset.id;
+                const directUrl = `${window.location.origin}/posts/${postId}`;
+
+                try {
+                    await navigator.clipboard.writeText(directUrl);
+                    btn.classList.add('copied');
+                    btn.innerHTML = '✓ Copied Link!';
+
+                    setTimeout(() => {
+                        btn.classList.remove('copied');
+                        btn.innerHTML = '🔗 Share Link';
+                    }, 2000);
+                } catch (e) {
+                    prompt("Copy direct link:", directUrl);
                 }
             });
         });
@@ -216,7 +243,7 @@ async function handleVote(postId, direction) {
 
         if (res.status === 401) {
             alert("You must sign in to vote!");
-            window.location.href = '/loggin/loggin.html';
+            window.location.href = '/login';
             return;
         }
         if (!res.ok) return;

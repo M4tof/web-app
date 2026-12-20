@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const checkSession = await fetch('/api/me');
         if (checkSession.ok) {
-            window.location.replace('/index.html');
+            window.location.replace('/');
             return;
         }
     } catch (err) {}
@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 output.style.borderColor = 'var(--success)';
                 output.style.color = 'var(--success)';
                 output.textContent = "Login successful! Redirecting...";
-                setTimeout(() => { window.location.href = '/index.html'; }, 600);
+                setTimeout(() => { window.location.href = '/'; }, 600);
 
             } else {
                 const errorText = await res.text();
@@ -120,7 +120,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 output.style.color = 'var(--success)';
                 output.textContent = "2FA verified! Redirecting to main...";
                 output.textContent = "2FA verified! Redirecting to main...";
-                setTimeout(() => { window.location.href = '/index.html'; }, 600);
+                setTimeout(() => { window.location.href = '/'; }, 600);
             } else {
                 const errText = await res.text();
                 showError(errText || "Invalid 2FA code.");

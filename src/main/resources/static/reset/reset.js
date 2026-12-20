@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 form.style.display = 'none';
 
                 actionSlot.innerHTML = `
-                    <a href="/loggin/loggin.html" class="btn-primary" style="display: inline-block; padding: 0.65rem 1.5rem; text-decoration: none; border-radius: 6px; font-weight: 600;">
+                    <a href="/login" class="btn-primary" style="display: inline-block; padding: 0.65rem 1.5rem; text-decoration: none; border-radius: 6px; font-weight: 600;">
                         Proceed to Sign In
                     </a>`;
             } else if (res.status === 410) {

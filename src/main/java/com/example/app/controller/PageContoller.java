@@ -44,4 +44,14 @@ public class PageContoller {
     public String singlePost(@PathVariable Long id) {
         return "forward:/post.html";
     }
+
+    @GetMapping({"/about-us", "/about"})
+    public String aboutUs() {
+        return "forward:/about.html";
+    }
+
+//    @GetMapping("/error")
+//    public String handleError() {
+//        return "forward:/error/error.html";
+//    }
 }

@@ -11,7 +11,7 @@
                 containerId: 'main-feed',
                 provenance: 'Main',
                 emptyTitle: 'The Main Feed is currently empty!',
-                emptySubtitle: 'Vote on memes in <a href="/waiting_room/waiting_room.html" style="color: var(--primary);">Poczekalnia</a> to promote them here (needs &ge; 5 votes).'
+                emptySubtitle: 'Vote on memes in <a href="/waiting-room" style="color: var(--primary);">Poczekalnia</a> to promote them here (needs &ge; 5 votes).'
             });
         });
     </script>
@@ -164,7 +164,7 @@
 
 <!-- 1. Top Bar: Brand on Left, Auth on Right -->
 <header class="top-header">
-    <a href="/index.html" class="brand-group" title="Return to Home">
+    <a href="/" class="brand-group" title="Return to Home">
         <img src="/favicon.ico" alt="Logo" class="brand-logo" width="56" height="56" style="width: 56px; height: 56px; object-fit: contain;">
         <div class="brand-text">
             <h1>MemeHub</h1>
@@ -174,17 +174,17 @@
 
     <!-- Dynamic Auth Buttons -->
     <div class="auth-actions" id="auth-actions">
-        <a href="/loggin/loggin.html" class="btn-nav btn-nav-secondary" id="loginBtn">Login</a>
-        <a href="/register/register.html" class="btn-nav btn-nav-primary" id="registerBtn">Register</a>
+        <a href="/login" class="btn-nav btn-nav-secondary" id="loginBtn">Login</a>
+        <a href="/register" class="btn-nav btn-nav-primary" id="registerBtn">Register</a>
     </div>
 </header>
 
 <!-- 2. Tabs Row: Sitting right on top of the box -->
 <div class="tabs-container">
     <nav class="nav-tabs">
-        <a href="/waiting_room/waiting_room.html" class="tab-btn" id="tab-waiting">Waiting Queue</a>
-        <a href="/index.html" class="tab-btn active" id="tab-main">Main</a>
-        <a href="/about.html" class="tab-btn" id="tab-about">About Us</a>
+        <a href="/waiting-room" class="tab-btn" id="tab-waiting">Waiting Queue</a>
+        <a href="/" class="tab-btn active" id="tab-main">Main</a>
+        <a href="/about-us" class="tab-btn" id="tab-about">About Us</a>
     </nav>
 </div>
 
@@ -211,7 +211,7 @@
                         <a href="create/create-post.html" class="btn-nav btn-nav-primary" style="background-color: var(--success, #34d399); color: #0c0a14;">
                             + Post Meme
                         </a>
-                        <a href="/dashboard/dashboard.html" class="btn-nav btn-nav-secondary">
+                        <a href="/dashboard" class="btn-nav btn-nav-secondary">
                             Dashboard (${escapeHtml(username)})
                         </a>
                         <button type="button" class="btn-nav btn-nav-secondary" id="quickLogoutBtn" style="color: var(--error, #fb7185);">

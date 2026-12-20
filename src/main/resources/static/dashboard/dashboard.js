@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const res = await fetch('/api/me');
         if (!res.ok) {
-            window.location.href = '/loggin/loggin.html';
+            window.location.href = '/login';
             return;
         }
 
@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         update2faUI(is2faActive, data.remainingRecoveryCodes);
 
     } catch (err) {
-        window.location.href = '/loggin/loggin.html';
+        window.location.href = '/login';
         return;
     }
 
@@ -362,7 +362,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             try {
                 await fetch('/api/logout', { method: 'POST' });
             } catch (err) {}
-            window.location.href = '/loggin/loggin.html';
+            window.location.href = '/login';
         });
     }
 
@@ -378,7 +378,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 document.body.style.pointerEvents = 'none';
                 document.body.style.opacity = '0.6';
                 alert("Your session was terminated from another device (or has expired).");
-                window.location.replace('/loggin/loggin.html');
+                window.location.replace('/login');
             }
         } catch (err) {}
     }

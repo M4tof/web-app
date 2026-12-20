@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MemeHub - About Us</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/global.css">
+    <script src="/js/env-badge.js" defer></script>
+    <style>
+        .top-header {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .brand-group { display: flex; align-items: center; gap: 1rem; text-decoration: none; }
+        .brand-text h1 { font-size: 1.75rem; color: var(--primary); line-height: 1.1; }
+        .brand-text p { font-size: 0.8rem; color: var(--muted-color); margin-top: 0.2rem; }
+        .auth-actions { display: flex; gap: 0.75rem; align-items: center; }
+
+        .btn-nav {
+            padding: 0.55rem 1.15rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-nav-primary { background-color: var(--primary); color: #fff; }
+        .btn-nav-secondary { background-color: transparent; border: 1px solid var(--border); color: var(--text-color); }
+
+        .tabs-container { max-width: 1200px; width: 100%; margin: 1.75rem auto 0 auto; padding: 0 1.5rem; display: flex; }
+        .nav-tabs { display: flex; gap: 0.35rem; }
+        .tab-btn {
+            background-color: #120e1e;
+            color: var(--muted-color);
+            border: 2px solid var(--border);
+            padding: 0.65rem 1.5rem;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: -2px;
+        }
+        .tab-btn.active {
+            background-color: var(--card-bg);
+            color: #ffffff;
+            border-color: var(--primary);
+            border-bottom-color: var(--card-bg);
+            z-index: 2;
+        }
+
+        .feed-container { max-width: 1200px; width: 100%; margin: 0 auto 3rem auto; padding: 0 1.5rem; }
+        .feed-box {
+            background-color: var(--card-bg);
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            padding: 2.5rem;
+            min-height: 500px;
+            box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.7);
+        }
+    </style>
+</head>
+<body>
+
+<header class="top-header">
+    <a href="/" class="brand-group">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo" width="56" height="56" style="width: 56px; height: 56px; object-fit: contain;">
+        <div class="brand-text">
+            <h1>MemeHub</h1>
+            <p>Cybersecurity & Meme Microblog Platform</p>
+        </div>
+    </a>
+
+    <div class="auth-actions" id="auth-actions">
+        <a href="/login" class="btn-nav btn-nav-secondary">Login</a>
+        <a href="/register" class="btn-nav btn-nav-primary">Register</a>
+    </div>
+</header>
+
+<div class="tabs-container">
+    <nav class="nav-tabs">
+        <a href="/waiting-room" class="tab-btn">Poczekalnia</a>
+        <a href="/" class="tab-btn">Main</a>
+        <a href="/about-us" class="tab-btn active">About Us</a>
+    </nav>
+</div>
+
+<main class="feed-container">
+    <div class="feed-box">
+        <div style="max-width: 700px; margin: 0 auto; line-height: 1.7; color: var(--text-color);">
+            <h2 style="color: var(--primary); font-size: 1.8rem; margin-bottom: 1rem;">About MemeHub</h2>
+            <p style="color: var(--muted-color); font-size: 1rem; margin-bottom: 1.5rem;">
+                A hardened, security-focused meme microblog and content platform developed as part of the
+                <strong>Application Security</strong> curriculum at <em>Poznan University of Technology</em> (WIiT).
+            </p>
+
+            <div style="background: #0d0a14; border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem;">
+                <h3 style="color: var(--success); font-size: 1.1rem; margin-bottom: 0.5rem;">Key Security Implementations:</h3>
+                <ul style="list-style: square; padding-left: 1.25rem; color: var(--muted-color); font-size: 0.9rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                    <li>Argon2id password hashing with external cryptographic pepper</li>
+                    <li>Session fixation & XSS mitigation via HttpOnly, Secure, SameSite=Strict cookies</li>
+                    <li>Automated EXIF/metadata stripping and magic-bytes inspection for image/GIF uploads</li>
+                    <li>Dual-bucket IP & User-Agent rate limiting against automated attacks</li>
+                    <li>State machine moderation queue ( <=5 net upvotes promotion threshold)</li>
+                </ul>
+            </div>
+
+            <p style="font-size: 0.85rem; color: var(--muted-color); text-align: center;">
+                Created by: Krzysztof Mańczak & Jakub Szybura
+            </p>
+        </div>
+    </div>
+</main>
+
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        const authActions = document.getElementById('auth-actions');
+        try {
+            const res = await fetch('/api/me');
+            if (res.ok) {
+                const user = await res.json();
+                authActions.innerHTML = `
+                        <a href="/create" class="btn-nav btn-nav-primary" style="background-color: var(--success, #34d399); color: #0c0a14;">+ Post Meme</a>
+                        <a href="/dashboard" class="btn-nav btn-nav-secondary">Dashboard (${user.email.split('@')[0]})</a>
+                    `;
+            }
+        } catch (e) {}
+    });
+</script>
+
+</body>
+</html>
