@@ -41,7 +41,9 @@ async function initFeed(config) {
         const res = await fetch(config.endpoint);
         if (!res.ok) throw new Error("Failed to load feed");
 
-        const posts = await res.json();
+        const raw = await res.json();
+        const posts = Array.isArray(raw) ? raw : [raw];
+
         feedContainer.innerHTML = '';
 
         if (posts.length === 0) {
@@ -96,7 +98,9 @@ async function initFeed(config) {
 
                     <!-- Title & Author -->
                     <div class="title-meta-group">
-                        <h2 class="meme-title">${post.title}</h2>
+                        <a href="/posts/${post.id}" style="text-decoration: none; color: inherit;">
+                            <h2 class="meme-title">${post.title}</h2>
+                        </a>
                         <div class="meme-meta">Posted by <strong>${escapeHtml(post.author)}</strong> • ${timeStr}</div>
                     </div>
                 </div>
@@ -129,6 +133,14 @@ async function initFeed(config) {
             `;
 
             feedContainer.appendChild(card);
+            if (config.autoOpenComments) {
+                const dropdown = document.getElementById(`dropdown-${post.id}`);
+                if (dropdown) {
+                    dropdown.classList.remove('hidden');
+                    loadComments(post.id);
+                }
+            }
+
         });
 
         // Attach vote events
