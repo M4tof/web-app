@@ -9,4 +9,11 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     List<Post> findAllByIsPromotedFalseAndIsDeletedFalseOrderByCreatedAtDesc();
 
     List<Post> findAllByIsPromotedTrueAndIsDeletedFalseOrderByCreatedAtDesc();
+
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT p FROM Post p JOIN p.tags t " +
+                    "WHERE LOWER(t.name) = LOWER(:tagName) AND p.isDeleted = false " +
+                    "ORDER BY p.createdAt DESC"
+    )
+    List<Post> findActivePostsByTag(@org.springframework.data.repository.query.Param("tagName") String tagName);
 }

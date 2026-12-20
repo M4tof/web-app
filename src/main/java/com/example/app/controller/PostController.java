@@ -467,5 +467,60 @@ public class PostController {
         return ResponseEntity.ok(new CommentResponse(saved.getId(), authorName, saved.getContent(), saved.getProvenance(), saved.getCreatedAt().toString()));
     }
 
+    // 1. Fetch posts belonging to a tag (Both Main and Waiting posts)
+    @GetMapping("/api/posts/tag/{tagName}")
+    public ResponseEntity<List<com.example.app.dto.PostDtos.PostResponse>> getPostsByTag(
+            @PathVariable String tagName,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+
+        Long currentUserId = null;
+        if (sessionToken != null && !sessionToken.isBlank()) {
+            String hash = passwordService.hashToken(sessionToken);
+            var sessionOpt = userSessionRepository.findBySessionTokenHash(hash);
+            if (sessionOpt.isPresent()) {
+                currentUserId = sessionOpt.get().getUserId();
+            }
+        }
+
+        final Long finalUserId = currentUserId;
+        String cleanTag = tagName.toLowerCase().trim().replaceAll("[^a-z0-9_-]", "");
+        List<Post> posts = postRepository.findActivePostsByTag(cleanTag);
+
+        List<com.example.app.dto.PostDtos.PostResponse> response = posts.stream().map(p -> {
+            User author = userRepository.findById(p.getUserId()).orElse(null);
+            String authorName = (author != null) ? author.getEmail().split("@")[0] : "anonymous";
+            List<String> tagList = p.getTags().stream().map(Tag::getName).toList();
+
+            int userVote = 0;
+            if (finalUserId != null) {
+                userVote = postVoteRepository.findByUserIdAndPostId(finalUserId, p.getId())
+                        .map(com.example.app.entity.PostVote::getVote)
+                        .orElse((short) 0);
+            }
+
+            return new com.example.app.dto.PostDtos.PostResponse(
+                    p.getId(),
+                    p.getTitle(),
+                    p.getImagePath(),
+                    p.getScore(),
+                    tagList,
+                    authorName,
+                    p.getCreatedAt().toString(),
+                    userVote
+            );
+        }).toList();
+
+        return ResponseEntity.ok(response);
+    }
+
+    // 2. Route /t/{tag} directly to the tag community view
+    @GetMapping("/t/{tag}")
+    public ResponseEntity<Void> redirectToTagCommunity(@PathVariable String tag) {
+        String clean = java.net.URLEncoder.encode(tag.trim().toLowerCase(), java.nio.charset.StandardCharsets.UTF_8);
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .header(HttpHeaders.LOCATION, "/tag.html?tag=" + clean)
+                .build();
+    }
+
 
 }

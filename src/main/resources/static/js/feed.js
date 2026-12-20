@@ -65,7 +65,7 @@ async function initFeed(config) {
 
             const tagsHtml = post.tags.map(t => {
                 const style = getTagStyle(t);
-                return `<a href="/tag.html?tag=${encodeURIComponent(t)}" class="tag-pill" style="${style}">#${escapeHtml(t)}</a>`;
+                return `<a href="/t/${encodeURIComponent(t)}" class="tag-pill" style="${style}">#${escapeHtml(t)}</a>`;
             }).join('');
 
             const isUp = post.userVote === 1 ? 'voted-up' : '';
