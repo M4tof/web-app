@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MemeHub - Admin Workspace</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/global.css">
+    <script src="/js/env-badge.js" defer></script>
+    <script src="/admin/admin.js" defer></script>
+    <style>
+        .admin-container {
+            max-width: 1300px;
+            width: 100%;
+            margin: 2rem auto 4rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .admin-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        /* Scrollable Audit Table Container */
+        .table-scroll-wrapper {
+            max-height: 580px;
+            overflow-y: auto;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: #0c0a14;
+        }
+
+        .logs-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        /* Sticky Header while scrolling */
+        .logs-table thead th {
+            position: sticky;
+            top: 0;
+            background-color: #1e1930;
+            color: var(--primary);
+            padding: 0.85rem 1rem;
+            font-weight: 700;
+            border-bottom: 2px solid var(--border);
+            z-index: 10;
+            white-space: nowrap;
+        }
+
+        .logs-table tbody td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-color);
+            vertical-align: middle;
+        }
+
+        .logs-table tbody tr:hover {
+            background-color: rgba(244, 63, 94, 0.05);
+        }
+
+        .event-pill {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            font-family: monospace;
+        }
+
+        .evt-success { background: rgba(52, 211, 153, 0.15); color: var(--success); border: 1px solid rgba(52, 211, 153, 0.3); }
+        .evt-warn    { background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
+        .evt-danger  { background: rgba(251, 113, 133, 0.15); color: var(--error); border: 1px solid rgba(251, 113, 133, 0.3); }
+        .evt-info    { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+    </style>
+</head>
+<body>
+
+<header class="banner" style="border-bottom-color: #fbbf24;">
+    <a href="/" class="brand-home" title="Return to Home">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo" width="64" height="64" style="width: 64px; height: 64px; object-fit: contain;">
+    </a>
+    <h1 style="color: #fbbf24;">🛡️ Admin Workspace</h1>
+    <p>Security Oversight, Audit Logs & Platform Moderation</p>
+</header>
+
+<main class="admin-container">
+    <div class="admin-header-bar">
+        <div>
+            <a href="/" class="btn-share" style="text-decoration: none; padding: 0.5rem 1rem;">← Back to Main Feed</a>
+        </div>
+        <div style="color: var(--muted-color); font-size: 0.85rem;">
+            Authenticated Admin: <strong id="admin-email-label" style="color: #fbbf24;">Verifying...</strong>
+        </div>
+    </div>
+
+    <!-- Security Audit Logs Card -->
+    <section class="card" style="border-color: rgba(251, 191, 36, 0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+            <div>
+                <h2 style="margin-bottom: 0.2rem;">System Security Audit Logs (<code>user_logs</code>)</h2>
+                <p style="font-size: 0.8rem; color: var(--muted-color);">Real-time scrollable audit stream across all platform endpoints</p>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <input type="text" id="logFilterInput" placeholder="Filter by event, email, or IP..." style="padding: 0.45rem 0.75rem; font-size: 0.85rem; width: 240px;">
+                <button type="button" id="refreshLogsBtn" class="btn-nav btn-nav-secondary" style="padding: 0.45rem 0.85rem; background: var(--border); color: var(--text-color);">↻ Refresh</button>
+            </div>
+        </div>
+
+        <div class="table-scroll-wrapper">
+            <table class="logs-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Timestamp</th>
+                    <th>Event Type</th>
+                    <th>User / Account</th>
+                    <th>IP Address</th>
+                    <th>Fails</th>
+                    <th>User-Agent</th>
+                </tr>
+                </thead>
+                <tbody id="logs-tbody">
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 2rem; color: var(--muted-color);">
+                        Verifying administrator clearance...
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

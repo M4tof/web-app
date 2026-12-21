@@ -60,4 +60,9 @@ public class PageContoller {
         return "forward:/search.html";
     }
 
+    @GetMapping("/admin")
+    public String adminWorkspace() {
+        return "forward:/admin/admin.html";
+    }
+
 }

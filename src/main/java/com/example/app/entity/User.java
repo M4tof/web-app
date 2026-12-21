@@ -51,6 +51,20 @@ public class User {
     @Column(name = "totp_secret", length = 32)
     private String totpSecret;
 
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "user_roles",
+            schema = "app_auth",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_id")
+    )
+    private java.util.Set<Role> roles = new java.util.HashSet<>();
+
+    public boolean isAdmin() {
+        return roles.stream().anyMatch(r -> "ROLE_ADMIN".equals(r.getName()));
+    }
+
     // Default constructor required by JPA
     public User() {}
 
@@ -88,5 +102,8 @@ public class User {
     public String getTotpSecret() {return totpSecret;}
     public void setTotpSecret(String totpSecret) {this.totpSecret = totpSecret;}
     public Boolean isBanned() {return isBanned;}
-    public void setBanned(boolean banned) {this.isBanned = banned;}
+    public void setBanned(boolean banned) { isBanned = banned; }
+    public java.util.Set<Role> getRoles() { return roles; }
+    public void setRoles(java.util.Set<Role> roles) { this.roles = roles; }
+
 }

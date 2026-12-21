@@ -114,7 +114,8 @@ public class UserController {
                 user.getEmail(),
                 user.getCreatedAt().toString(),
                 user.is2faEnabled(),
-                remainingCodes
+                remainingCodes,
+                user.isAdmin()
         ));
     }
 

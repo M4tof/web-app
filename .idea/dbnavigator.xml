@@ -11,6 +11,10 @@
   </component>
   <component name="DBNavigator.Project.DatabaseAssistantManager">
     <assistants>
+      <assistant-state connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" assistant-type="SELECT_AI" default-profile-name="" selected-chat-id="" availability="UNAVAILABLE" acknowledgement="NONE">
+        <tools />
+        <mcp-servers />
+      </assistant-state>
       <assistant-state connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" assistant-type="PUBLIC" default-profile-name="" selected-chat-id="57074C8656604940B70B1921781DE793" availability="AVAILABLE" acknowledgement="ENGAGED" selected="true">
         <chats>
           <chat id="57074C8656604940B70B1921781DE793" title="" session-signature="" timestamp="1795021706794">
@@ -18,10 +22,6 @@
             <context mode="DEVELOPMENT" provider="" profile="" model="" action="" interactive="true" />
           </chat>
         </chats>
-        <tools />
-        <mcp-servers />
-      </assistant-state>
-      <assistant-state connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" assistant-type="SELECT_AI" default-profile-name="" selected-chat-id="" availability="UNAVAILABLE" acknowledgement="NONE">
         <tools />
         <mcp-servers />
       </assistant-state>
@@ -37,14 +37,21 @@
     <loaded-nodes />
   </component>
   <component name="DBNavigator.Project.DatabaseConsoleManager">
-    <connection id="2860bc6d-6ab4-466e-abe5-fbb008d23581" />
+    <connection id="2860bc6d-6ab4-466e-abe5-fbb008d23581">
+      <console name="Web-App-DB" type="STANDARD" schema="appdb" session="Main"><![CDATA[INSERT INTO app_auth.user_roles (user_id, role_id) values (1,2);]]></console>
+    </connection>
     <connection id="1103be0f-a533-48f4-a8bf-3f3990a73436" />
   </component>
   <component name="DBNavigator.Project.DatabaseEditorStateManager">
     <last-used-providers />
   </component>
   <component name="DBNavigator.Project.DatabaseFileManager">
-    <open-files />
+    <open-files>
+      <object connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" object-ref="schemas/app_auth/tables/users" />
+      <object connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" object-ref="schemas/app_auth/tables/roles" />
+      <object connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" object-ref="schemas/app_auth/tables/user_roles" />
+      <object connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" object-ref="consoles/Web-App-DB" />
+    </open-files>
   </component>
   <component name="DBNavigator.Project.DatabasePrerequisiteManager">
     <prerequisites />
@@ -55,6 +62,9 @@
   </component>
   <component name="DBNavigator.Project.DatasetFilterManager">
     <filter-actions connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" dataset="app_auth.posts" active-filter-id="EMPTY_FILTER" />
+    <filter-actions connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" dataset="app_auth.roles" active-filter-id="1575d4fb-314a-4b62-8891-6f5ca560b2dc">
+      <filter id="1575d4fb-314a-4b62-8891-6f5ca560b2dc" name="Filter" temporary="false" custom-name="false" type="basic" join-type="AND" />
+    </filter-actions>
     <filter-actions connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" dataset="app_auth.users" active-filter-id="b9a29036-521e-4f48-a83e-02839b1379ed">
       <filter id="b9a29036-521e-4f48-a83e-02839b1379ed" name="Filter" temporary="false" custom-name="false" type="basic" join-type="AND" />
     </filter-actions>
@@ -66,6 +76,9 @@
     </filter-actions>
     <filter-actions connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" dataset="app_auth.user_sessions" active-filter-id="764b7c91-af4b-4d81-995f-4d59c626fa6c">
       <filter id="764b7c91-af4b-4d81-995f-4d59c626fa6c" name="Filter" temporary="false" custom-name="false" type="basic" join-type="AND" />
+    </filter-actions>
+    <filter-actions connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" dataset="app_auth.user_roles" active-filter-id="98f85a1e-6321-45ab-919f-2480f35dba18">
+      <filter id="98f85a1e-6321-45ab-919f-2480f35dba18" name="Filter" temporary="false" custom-name="false" type="basic" join-type="AND" />
     </filter-actions>
     <filter-actions connection-id="2860bc6d-6ab4-466e-abe5-fbb008d23581" dataset="app_auth.user_recovery_codes" active-filter-id="61f7514f-ceee-42a1-8bde-2298f211c200">
       <filter id="61f7514f-ceee-42a1-8bde-2298f211c200" name="Filter" temporary="false" custom-name="false" type="basic" join-type="AND" />

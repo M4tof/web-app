@@ -15,8 +15,14 @@ async function initFeed(config) {
             const user = await res.json();
             const username = user.email.split('@')[0];
 
+            const adminBtnHtml = user.isAdmin
+                ? `<a href="/admin" class="btn-nav btn-nav-primary" style="background-color: #fbbf24; color: #0c0a14;">🛡️ Admin</a>`
+                : '';
+
+
             if (authActions) {
                 authActions.innerHTML = `
+                    ${adminBtnHtml}
                     <a href="/create" class="btn-nav btn-nav-primary" style="background-color: var(--success, #34d399); color: #0c0a14;">
                         + Post Meme
                     </a>
