@@ -4,6 +4,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const refreshBtn = document.getElementById('refreshLogsBtn');
     const filterInput = document.getElementById('logFilterInput');
 
+    const usersTbody = document.getElementById('users-tbody');
+    const refreshUsersBtn = document.getElementById('refreshUsersBtn');
+
+
     let allLogs = [];
 
     // 1. Verify Admin Clearance on Load
@@ -43,6 +47,87 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    async function loadUsers() {
+        try {
+            const res = await fetch('/api/admin/users');
+            if (!res.ok) return;
+
+            const users = await res.json();
+            usersTbody.innerHTML = '';
+
+            users.forEach(u => {
+                const tr = document.createElement('tr');
+                const dateStr = new Date(u.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+
+                const roleBadge = u.isAdmin
+                    ? '<span class="event-pill evt-warn">ADMIN</span>'
+                    : '<span class="event-pill evt-info">USER</span>';
+
+                let statusBadge = '<span class="event-pill evt-success">ACTIVE</span>';
+                if (u.isBanned) {
+                    statusBadge = '<span class="event-pill evt-danger">BANNED</span>';
+                } else if (!u.isActivated) {
+                    statusBadge = '<span class="event-pill" style="background: rgba(148,163,184,0.15); color: #94a3b8;">UNACTIVATED</span>';
+                }
+
+                let actionBtnHtml = '<span style="color: var(--muted-color); font-size: 0.75rem;">Protected</span>';
+                if (!u.isAdmin) {
+                    if (u.isBanned) {
+                        actionBtnHtml = `<button type="button" class="btn-share btn-unban" data-id="${u.id}" style="color: var(--success); border-color: var(--success);">Unban</button>`;
+                    } else {
+                        actionBtnHtml = `<button type="button" class="btn-revoke btn-ban" data-id="${u.id}">Ban User</button>`;
+                    }
+                }
+
+                tr.innerHTML = `
+                    <td style="color: var(--muted-color);">#${u.id}</td>
+                    <td><strong>${escapeHtml(u.email)}</strong></td>
+                    <td>${roleBadge}</td>
+                    <td>${statusBadge}</td>
+                    <td style="color: var(--muted-color);">${dateStr}</td>
+                    <td>${actionBtnHtml}</td>
+                `;
+                usersTbody.appendChild(tr);
+            });
+
+            // Wire Ban buttons
+            document.querySelectorAll('.btn-ban').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.dataset.id;
+                    if (!confirm("Ban this user? Their active sessions will be terminated immediately.")) return;
+
+                    const res = await fetch(`/api/admin/users/${id}/ban`, { method: 'POST' });
+                    if (res.ok) {
+                        loadUsers();
+                        loadAuditLogs();
+                    } else {
+                        alert(await res.text());
+                    }
+                });
+            });
+
+            // Wire Unban buttons
+            document.querySelectorAll('.btn-unban').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.dataset.id;
+                    const res = await fetch(`/api/admin/users/${id}/unban`, { method: 'POST' });
+                    if (res.ok) {
+                        loadUsers();
+                        loadAuditLogs();
+                    } else {
+                        alert(await res.text());
+                    }
+                });
+            });
+
+        } catch (err) {
+            usersTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--error);">Failed to load users.</td></tr>';
+        }
+    }
+
+    if (refreshUsersBtn) refreshUsersBtn.addEventListener('click', loadUsers);
+    loadUsers();
+
     function renderLogs(logsList) {
         tbody.innerHTML = '';
 
@@ -70,13 +155,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const shortUa = log.userAgent ? log.userAgent.substring(0, 45) + (log.userAgent.length > 45 ? '...' : '') : 'N/A';
 
+            const countColor = (pillClass === 'evt-danger' && log.failedAttempts > 0)
+                ? 'var(--error)'
+                : 'var(--muted-color)';
+
             tr.innerHTML = `
                 <td style="color: var(--muted-color);">#${log.id}</td>
                 <td style="white-space: nowrap; color: var(--muted-color);">${dateStr}</td>
                 <td><span class="event-pill ${pillClass}">${escapeHtml(log.eventType)}</span></td>
                 <td><strong>${escapeHtml(log.userEmail)}</strong></td>
                 <td style="font-family: monospace;">${escapeHtml(log.ipAddress || 'unknown')}</td>
-                <td style="text-align: center; font-weight: bold; color: ${log.failedAttempts > 0 ? 'var(--error)' : 'var(--muted-color)'};">${log.failedAttempts}</td>
+                <td style="text-align: center; font-weight: bold; color: ${countColor};">${log.failedAttempts}</td>
                 <td style="font-size: 0.75rem; color: var(--muted-color);" title="${escapeHtml(log.userAgent || '')}">${escapeHtml(shortUa)}</td>
             `;
             tbody.appendChild(tr);

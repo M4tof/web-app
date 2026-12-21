@@ -51,6 +51,15 @@ public class AdminController {
             String createdAt
     ) {}
 
+    public record AdminUserResponse(
+            Long id,
+            String email,
+            boolean isActivated,
+            boolean isBanned,
+            boolean isAdmin,
+            String createdAt
+    ) {}
+
     /**
      * Strict Server-Side RBAC Guard:
      * Returns the User if authenticated, active, unbanned, and holds ROLE_ADMIN; otherwise null.
@@ -123,4 +132,96 @@ public class AdminController {
 
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/api/admin/users")
+    public ResponseEntity<?> getAllUsers(
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        User admin = verifyAdminAccess(sessionToken, httpRequest);
+        if (admin == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Forbidden: Admin access required.");
+        }
+
+        List<AdminUserResponse> users = userRepository.findAll().stream()
+                .sorted(java.util.Comparator.comparing(User::getId))
+                .map(u -> new AdminUserResponse(
+                        u.getId(),
+                        u.getEmail(),
+                        u.isActivated(),
+                        u.isBanned(),
+                        u.isAdmin(),
+                        u.getCreatedAt().toString()
+                )).toList();
+
+        return ResponseEntity.ok(users);
+    }
+
+    // 2. Ban a user & immediately kill all their active sessions
+    @PostMapping("/api/admin/users/{targetUserId}/ban")
+    public ResponseEntity<?> banUser(
+            @PathVariable Long targetUserId,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        User admin = verifyAdminAccess(sessionToken, httpRequest);
+        if (admin == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Forbidden.");
+        }
+
+        Optional<User> targetOpt = userRepository.findById(targetUserId);
+        if (targetOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
+        }
+
+        User target = targetOpt.get();
+
+        // Safety Guard: Prevent banning yourself or fellow admins
+        if (target.getId().equals(admin.getId()) || target.isAdmin()) {
+            return ResponseEntity.badRequest().body("Cannot ban an administrator account.");
+        }
+
+        target.setBanned(true);
+        userRepository.save(target);
+
+        // NFR-23: Immediately terminate all active sessions for the banned user
+        userSessionRepository.deleteByUserId(target.getId());
+
+        String ip = RateLimitingService.getClientIp(httpRequest);
+        String ua = httpRequest.getHeader("User-Agent");
+        userLogService.logEvent(target.getId(), "USER_BANNED", ip, ua);
+
+        System.out.println("ADMIN ACTION: User #" + target.getId() + " (" + target.getEmail() + ") was BANNED by " + admin.getEmail());
+        return ResponseEntity.ok("User banned and all active sessions terminated.");
+    }
+
+    // 3. Unban a user
+    @PostMapping("/api/admin/users/{targetUserId}/unban")
+    public ResponseEntity<?> unbanUser(
+            @PathVariable Long targetUserId,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        User admin = verifyAdminAccess(sessionToken, httpRequest);
+        if (admin == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Forbidden.");
+        }
+
+        Optional<User> targetOpt = userRepository.findById(targetUserId);
+        if (targetOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
+        }
+
+        User target = targetOpt.get();
+        target.setBanned(false);
+        userRepository.save(target);
+
+        String ip = RateLimitingService.getClientIp(httpRequest);
+        String ua = httpRequest.getHeader("User-Agent");
+        userLogService.logEvent(target.getId(), "USER_UNBANNED", ip, ua);
+
+        System.out.println("ADMIN ACTION: User #" + target.getId() + " (" + target.getEmail() + ") was UNBANNED by " + admin.getEmail());
+        return ResponseEntity.ok("User unbanned.");
+    }
+
 }

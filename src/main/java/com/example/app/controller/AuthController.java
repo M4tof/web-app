@@ -212,6 +212,11 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Please activate your account via email before logging in.");
         }
 
+        if (user.isBanned()) {
+            userLogService.logEvent(user.getId(), "LOGIN_BANNED", clientIp, userAgent);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Your account has been permanently banned.");
+        }
+
         if (user.getLockedUntil() != null && Instant.now().isBefore(user.getLockedUntil())) {
             userLogService.logEvent(user.getId(), "LOGIN_LOCKED", clientIp, userAgent);
             return ResponseEntity.status(HttpStatus.LOCKED).body("Account locked due to excessive failed attempts. Please try again later.");
