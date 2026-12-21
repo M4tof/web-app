@@ -277,9 +277,15 @@
         <img src="/favicon.ico" alt="Logo" class="brand-logo" width="56" height="56" style="width: 56px; height: 56px; object-fit: contain;">
         <div class="brand-text">
             <h1>MemeHub</h1>
-            <p>Poczekalnia (Waiting Room)</p>
+            <p>Cybersecurity & Meme Microblog Platform</p>
         </div>
     </a>
+
+    <!-- Add this search bar in the middle: -->
+    <form class="search-form" action="/search" method="GET">
+        <input type="text" name="q" class="search-input" placeholder="Search memes or tags..." maxlength="64" required>
+        <button type="submit" class="search-btn">Search</button>
+    </form>
 
     <div class="auth-actions" id="auth-actions">
         <a href="/login" class="btn-nav btn-nav-secondary">Login</a>

@@ -6,10 +6,118 @@
     <title>User Dashboard</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="stylesheet" href="/css/global.css">
+    <script src="/js/env-badge.js" defer></script>
     <script src="/dashboard/dashboard.js" defer></script>
 </head>
+<body>
 
-<!-- 2FA QR Code Setup Modal -->
+<header class="banner">
+    <a href="/" class="brand-home" title="Return to Home">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo" width="64" height="64" style="width: 64px; height: 64px; object-fit: contain;">
+    </a>
+    <h1>User Dashboard</h1>
+    <p>Manage your account & active sessions</p>
+</header>
+
+<main class="container" style="max-width: 520px;">
+
+    <!-- Profile Card -->
+    <section class="card" style="text-align: center;">
+        <div style="background: #0f172a; border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem; text-align: left; margin-bottom: 1.5rem;">
+            <p style="margin-bottom: 0.75rem;"><strong>Email:</strong> <span id="user-email" style="color: var(--primary);">Loading...</span></p>
+            <p style="margin-bottom: 0.75rem;"><strong>Member Since:</strong> <span id="user-created" style="color: var(--muted-color);">Loading...</span></p>
+            <p style="display: flex; justify-content: space-between; align-items: center;">
+                <span>
+                    <strong>2FA Security:</strong> <span id="user-2fa-status" style="font-weight: 600;">Disabled</span>
+                    <small id="codes-left-badge" style="color: var(--muted-color); font-size: 0.8rem; margin-left: 0.35rem;"></small>
+                </span>
+                <button type="button" id="setup2faBtn" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; background: var(--border); color: var(--text-color);">
+                    Enable 2FA
+                </button>
+            </p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display: flex; gap: 0.75rem; flex-direction: column;">
+            <button type="button" id="changePasswordBtn" style="background-color: var(--primary); color: #0f172a; font-weight: 600;">
+                Change Password
+            </button>
+            <button type="button" id="logoutBtn" style="background-color: transparent; border: 1px solid var(--border); color: var(--error, #f87171);">
+                Sign Out (All Sessions)
+            </button>
+        </div>
+
+        <p id="dashboard-status" style="font-size: 0.85rem; color: var(--muted-color); margin-top: 1rem; min-height: 1.2rem;"></p>
+    </section>
+
+    <!-- My Meme Posts Section -->
+    <section class="card" style="margin-top: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <h2>My Meme Posts</h2>
+            <a href="/create" class="btn-nav btn-nav-primary" style="padding: 0.35rem 0.85rem; font-size: 0.8rem; background-color: var(--success, #34d399); color: #0c0a14;">
+                + Post Meme
+            </a>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--muted-color);">Your active memes published on the platform:</p>
+
+        <div id="my-posts-list" class="session-list">
+            <p style="color: var(--muted-color); font-size: 0.85rem;">Loading your posts...</p>
+        </div>
+    </section>
+
+    <!-- Active Devices & Sessions Section -->
+    <section class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <h2>Active Devices & Sessions</h2>
+            <button type="button" id="refreshSessionsBtn" style="width: auto; padding: 0.3rem 0.6rem; font-size: 0.8rem; background: var(--border); color: var(--text-color);">↻ Refresh</button>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--muted-color);">Devices currently logged in to your account:</p>
+
+        <div id="session-list" class="session-list">
+            <p style="color: var(--muted-color); font-size: 0.85rem;">Loading active sessions...</p>
+        </div>
+    </section>
+
+</main>
+
+<!-- MODALS (All placed safely inside <body>) -->
+
+<!-- 1. Verify Identity Modal (Step-Up Auth) -->
+<div id="verify-modal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 420px;">
+        <h3>Confirm Identity</h3>
+        <p style="font-size: 0.85rem; color: var(--muted-color); margin-bottom: 1rem;">
+            Please verify your current password and solve the captcha to continue.
+        </p>
+
+        <form id="verify-form" novalidate>
+            <div class="form-group" style="text-align: left;">
+                <label for="currentPasswordInput">Current Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="currentPasswordInput" placeholder="Enter current password" required>
+                    <button type="button" class="toggle-btn" data-target="currentPasswordInput">Show</button>
+                </div>
+            </div>
+
+            <div class="captcha-img-container" style="margin-top: 0.5rem;">
+                <img id="captcha-img" alt="Captcha" src="" />
+                <button type="button" id="captcha-reload-btn" title="Get new image">↻</button>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0.5rem;">
+                <input type="number" id="captcha-input" min="1" max="9" placeholder="Enter count (1-9)" autocomplete="off" required>
+                <span id="modal-error" class="error-msg" style="min-height: 1.2rem; display: block; color: var(--error); font-size: 0.8rem; margin-top: 0.25rem;"></span>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="modal-cancel-btn" class="btn-secondary">Cancel</button>
+                <button type="submit" id="modal-confirm-btn" class="btn-primary">Verify & Proceed</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 2. TOTP Setup Modal -->
 <div id="totp-setup-modal" class="modal-overlay hidden">
     <div class="modal-card" style="max-width: 440px; text-align: center;">
         <h3 style="color: var(--primary);">Set Up Two-Factor Authentication</h3>
@@ -17,7 +125,6 @@
             Scan this QR code with <strong>Google Authenticator</strong>, <strong>Aegis</strong>, or any 2FA app.
         </p>
 
-        <!-- QR Code Image -->
         <div style="background: white; padding: 10px; display: inline-block; border-radius: 8px; margin-bottom: 0.75rem;">
             <img id="totp-qr-img" alt="2FA QR Code" src="" style="display: block; width: 200px; height: 200px;">
         </div>
@@ -53,7 +160,7 @@
     </div>
 </div>
 
-<!-- 2FA Recovery Codes Display Modal -->
+<!-- 3. Recovery Codes Modal -->
 <div id="recovery-modal" class="modal-overlay hidden">
     <div class="modal-card" style="max-width: 440px;">
         <h3 style="color: var(--success);">2FA Successfully Enabled!</h3>
@@ -72,98 +179,6 @@
                 Done
             </button>
         </div>
-    </div>
-</div>
-
-
-<body>
-
-<header class="banner">
-    <a href="/" class="brand-home" title="Return to Home">
-        <img src="/favicon.ico" alt="Logo" class="brand-logo" width="64" height="64" style="width: 64px; height: 64px; object-fit: contain;">
-    </a>
-    <h1>User Dashboard</h1>
-    <p>Manage your account & active sessions</p>
-</header>
-
-<main class="container" style="max-width: 520px;">
-
-    <!-- Profile Card -->
-    <section class="card" style="text-align: center;">
-        <div style="background: #0f172a; border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem; text-align: left; margin-bottom: 1.5rem;">
-            <p style="margin-bottom: 0.75rem;"><strong>Email:</strong> <span id="user-email" style="color: var(--primary);">Loading...</span></p>
-            <p><strong>Member Since:</strong> <span id="user-created" style="color: var(--muted-color);">Loading...</span></p>
-            <p style="display: flex; justify-content: space-between; align-items: center;">
-                <span>
-                    <strong>2FA Security:</strong> <span id="user-2fa-status" style="font-weight: 600;">Disabled</span>
-                    <small id="codes-left-badge" style="color: var(--muted-color); font-size: 0.8rem; margin-left: 0.35rem;"></small>
-                </span>
-                <button type="button" id="setup2faBtn" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; background: var(--border); color: var(--text-color);">
-                    Enable 2FA
-                </button>
-            </p>
-        </div>
-
-        <!-- Action Buttons -->
-        <div style="display: flex; gap: 0.75rem; flex-direction: column;">
-            <button type="button" id="changePasswordBtn" style="background-color: var(--primary); color: #0f172a; font-weight: 600;">
-                Change Password
-            </button>
-            <button type="button" id="logoutBtn" style="background-color: transparent; border: 1px solid var(--border); color: var(--error, #f87171);">
-                Sign Out (All Sessions)
-            </button>
-        </div>
-
-        <p id="dashboard-status" style="font-size: 0.85rem; color: var(--muted-color); margin-top: 1rem; min-height: 1.2rem;"></p>
-    </section>
-
-    <section class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-            <h2>Active Devices & Sessions</h2>
-            <button type="button" id="refreshSessionsBtn" style="width: auto; padding: 0.3rem 0.6rem; font-size: 0.8rem; background: var(--border); color: var(--text-color);">↻ Refresh</button>
-        </div>
-        <p style="font-size: 0.85rem; color: var(--muted-color);">Devices currently logged in to your account:</p>
-
-        <div id="session-list" class="session-list">
-            <p style="color: var(--muted-color); font-size: 0.85rem;">Loading active sessions...</p>
-        </div>
-    </section>
-
-</main>
-
-<div id="verify-modal" class="modal-overlay hidden">
-    <div class="modal-card" style="max-width: 420px;">
-        <h3>Confirm Identity</h3>
-        <p style="font-size: 0.85rem; color: var(--muted-color); margin-bottom: 1rem;">
-            Please verify your current password and solve the captcha to continue.
-        </p>
-
-        <form id="verify-form" novalidate>
-            <!-- Current Password with Toggle -->
-            <div class="form-group" style="text-align: left;">
-                <label for="currentPasswordInput">Current Password</label>
-                <div class="password-wrapper">
-                    <input type="password" id="currentPasswordInput" placeholder="Enter current password" required>
-                    <button type="button" class="toggle-btn" data-target="currentPasswordInput">Show</button>
-                </div>
-            </div>
-
-            <!-- Captcha Challenge -->
-            <div class="captcha-img-container" style="margin-top: 0.5rem;">
-                <img id="captcha-img" alt="Captcha" src="" />
-                <button type="button" id="captcha-reload-btn" title="Get new image">↻</button>
-            </div>
-
-            <div class="form-group" style="margin-bottom: 0.5rem;">
-                <input type="number" id="captcha-input" min="1" max="9" placeholder="Enter count (1-9)" autocomplete="off" required>
-                <span id="modal-error" class="error-msg" style="min-height: 1.2rem; display: block; color: var(--error); font-size: 0.8rem; margin-top: 0.25rem;"></span>
-            </div>
-
-            <div class="modal-actions">
-                <button type="button" id="modal-cancel-btn" class="btn-secondary">Cancel</button>
-                <button type="submit" id="modal-confirm-btn" class="btn-primary">Verify & Proceed</button>
-            </div>
-        </form>
     </div>
 </div>
 

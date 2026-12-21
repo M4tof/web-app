@@ -264,7 +264,9 @@ public class PostController {
                     tagList,
                     authorName,
                     p.getCreatedAt().toString(),
-                    userVote
+                    userVote,
+                    p.isDeleted(),
+                    p.getAdminJustification()
             );
         }).toList();
 
@@ -391,7 +393,9 @@ public class PostController {
                     tagList,
                     authorName,
                     p.getCreatedAt().toString(),
-                    userVote
+                    userVote,
+                    p.isDeleted(),
+                    p.getAdminJustification()
             );
         }).toList();
 
@@ -506,7 +510,9 @@ public class PostController {
                     tagList,
                     authorName,
                     p.getCreatedAt().toString(),
-                    userVote
+                    userVote,
+                    p.isDeleted(),
+                    p.getAdminJustification()
             );
         }).toList();
 
@@ -520,13 +526,13 @@ public class PostController {
             @CookieValue(name = "SESSIONID", required = false) String sessionToken) {
 
         Optional<Post> postOpt = postRepository.findById(postId);
-        if (postOpt.isEmpty() || postOpt.get().isDeleted()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Post not found or has been removed.");
+        // Only 404 if the row does not exist at all in DB:
+        if (postOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Post does not exist.");
         }
 
         Post p = postOpt.get();
 
-        // Check if current visitor voted
         Long currentUserId = null;
         if (sessionToken != null && !sessionToken.isBlank()) {
             String hash = passwordService.hashToken(sessionToken);
@@ -553,9 +559,147 @@ public class PostController {
                 tagList,
                 authorName,
                 p.getCreatedAt().toString(),
-                userVote
+                userVote,
+                p.isDeleted(),              // <--- Include deletion status
+                p.getAdminJustification()   // <--- Include justification reason
         ));
     }
 
+    public record UserPostSummary(Long id, String title, int score, boolean isPromoted, String createdAt) {}
+
+    @GetMapping("/api/user/posts")
+    public ResponseEntity<?> getMyPosts(
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized");
+        }
+
+        String hash = passwordService.hashToken(sessionToken);
+        var sessionOpt = userSessionRepository.findBySessionTokenHash(hash);
+        if (sessionOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session invalid or expired");
+        }
+
+        Long userId = sessionOpt.get().getUserId();
+        List<Post> posts = postRepository.findAllByUserIdAndIsDeletedFalseOrderByCreatedAtDesc(userId);
+
+        List<UserPostSummary> response = posts.stream().map(p -> new UserPostSummary(
+                p.getId(),
+                p.getTitle(),
+                p.getScore(),
+                p.isPromoted(),
+                p.getCreatedAt().toString()
+        )).toList();
+
+        return ResponseEntity.ok(response);
+    }
+
+    // 2. DELETE (Soft-Delete) own post with strict IDOR ownership check
+    @DeleteMapping("/api/posts/{postId}")
+    public ResponseEntity<?> deleteOwnPost(
+            @PathVariable Long postId,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        String clientIp = RateLimitingService.getClientIp(httpRequest);
+        String userAgent = httpRequest.getHeader("User-Agent");
+
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized");
+        }
+
+        String hash = passwordService.hashToken(sessionToken);
+        var sessionOpt = userSessionRepository.findBySessionTokenHash(hash);
+        if (sessionOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session invalid or expired");
+        }
+
+        Long userId = sessionOpt.get().getUserId();
+        Optional<Post> postOpt = postRepository.findById(postId);
+
+        if (postOpt.isEmpty() || postOpt.get().isDeleted()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Post not found or already deleted.");
+        }
+
+        Post post = postOpt.get();
+
+        // IDOR Security Protection: User can ONLY soft-delete their own posts!
+        if (!post.getUserId().equals(userId)) {
+            userLogService.logEvent(userId, "UNAUTHORIZED_POST_DELETE_ATTEMPT", clientIp, userAgent);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Forbidden: You can only delete your own content.");
+        }
+
+        // Soft-delete: Mark as deleted in PostgreSQL (retained for admin audit trails)
+        post.setDeleted(true);
+        postRepository.save(post);
+
+        userLogService.logEvent(userId, "POST_DELETED_BY_OWNER", clientIp, userAgent);
+        System.out.println("POST SOFT-DELETED: #" + post.getId() + " by author User ID #" + userId);
+
+        return ResponseEntity.ok("Post successfully deleted.");
+    }
+
+    @GetMapping("/api/posts/search")
+    public ResponseEntity<List<com.example.app.dto.PostDtos.PostResponse>> searchPosts(
+            @RequestParam(name = "q", defaultValue = "") String query,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+
+        String sanitized = query.trim();
+        if (sanitized.isBlank()) {
+            return ResponseEntity.ok(List.of());
+        }
+
+        // 1. Cap length (max 64 chars)
+        if (sanitized.length() > 64) {
+            sanitized = sanitized.substring(0, 64);
+        }
+
+        // 2. Escape SQL LIKE wildcards to prevent pattern injection:
+        // Any '!' becomes '!!', '%' becomes '!%', and '_' becomes '!_'
+        String escapedQuery = sanitized
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+
+
+        Long currentUserId = null;
+        if (sessionToken != null && !sessionToken.isBlank()) {
+            String hash = passwordService.hashToken(sessionToken);
+            var sessionOpt = userSessionRepository.findBySessionTokenHash(hash);
+            if (sessionOpt.isPresent()) currentUserId = sessionOpt.get().getUserId();
+        }
+
+        final Long finalUserId = currentUserId;
+        List<Post> posts = postRepository.searchPosts(escapedQuery);
+
+        List<com.example.app.dto.PostDtos.PostResponse> response = posts.stream().map(p -> {
+            User author = userRepository.findById(p.getUserId()).orElse(null);
+            String authorName = (author != null) ? author.getEmail().split("@")[0] : "anonymous";
+            List<String> tagList = p.getTags().stream().map(Tag::getName).toList();
+
+            int userVote = 0;
+            if (finalUserId != null) {
+                userVote = postVoteRepository.findByUserIdAndPostId(finalUserId, p.getId())
+                        .map(com.example.app.entity.PostVote::getVote)
+                        .orElse((short) 0);
+            }
+
+            return new com.example.app.dto.PostDtos.PostResponse(
+                    p.getId(),
+                    p.getTitle(),
+                    p.getImagePath(),
+                    p.getScore(),
+                    tagList,
+                    authorName,
+                    p.getCreatedAt().toString(),
+                    userVote,
+                    p.isDeleted(),
+                    p.getAdminJustification()
+            );
+        }).toList();
+
+        return ResponseEntity.ok(response);
+    }
 
 }

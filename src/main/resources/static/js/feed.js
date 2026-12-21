@@ -73,49 +73,81 @@ async function initFeed(config) {
             const isUp = post.userVote === 1 ? 'voted-up' : '';
             const isDown = post.userVote === -1 ? 'voted-down' : '';
 
-            // Clean comment form (Only for logged in users)
-            const commentFormHtml = isUserLoggedIn
+            // Deleted Post Badges & Justification Notice
+            const deletedBadge = post.isDeleted
+                ? `<span class="provenance-badge" style="background: rgba(251, 113, 133, 0.15); color: var(--error); border: 1px solid var(--error); margin-left: 0.5rem;">[DELETED]</span>`
+                : '';
+
+            const justificationBox = (post.isDeleted && post.adminJustification)
+                ? `<div style="background: rgba(251, 113, 133, 0.1); border-left: 3px solid var(--error); padding: 0.6rem 0.85rem; font-size: 0.85rem; color: var(--error); border-radius: 4px; margin-top: 0.5rem;">
+                       <strong>Admin Removal Reason:</strong> ${escapeHtml(post.adminJustification)}
+                   </div>`
+                : '';
+
+            // Read-Only Voting: Disable buttons if post is deleted
+            const scoreEdgeHtml = post.isDeleted
                 ? `
+                <div class="score-edge" style="opacity: 0.5;" title="Voting is disabled on deleted posts">
+                    <span class="score-arrow" style="color: var(--muted-color); font-size: 0.9rem;">▲</span>
+                    <span class="score-value">${post.score}</span>
+                    <span class="score-arrow" style="color: var(--muted-color); font-size: 0.9rem;">▼</span>
+                </div>
+                `
+                : `
+                <div class="score-edge">
+                    <button type="button" class="score-arrow-btn up-btn ${isUp}" data-id="${post.id}" title="Upvote">▲</button>
+                    <span class="score-value" id="score-${post.id}">${post.score}</span>
+                    <button type="button" class="score-arrow-btn down-btn ${isDown}" data-id="${post.id}" title="Downvote">▼</button>
+                </div>
+                `;
+
+            // Read-Only Comments: Block form if post is deleted
+            let commentFormHtml;
+            if (post.isDeleted) {
+                commentFormHtml = `
+                <div class="guest-comment-notice" style="color: var(--error); border-color: rgba(251, 113, 133, 0.3);">
+                    This post is archived/deleted. New comments and voting are disabled.
+                </div>
+                `;
+            } else if (isUserLoggedIn) {
+                commentFormHtml = `
                 <form class="comment-form" data-id="${post.id}" data-provenance="${config.provenance}">
                     <input type="text" class="comment-input" placeholder="Write a comment..." maxlength="500" required>
                     <button type="submit" class="btn-nav btn-nav-primary">Send</button>
                 </form>
-                `
-                : `
+                `;
+            } else {
+                commentFormHtml = `
                 <div class="guest-comment-notice">
                     <a href="/login" style="color: var(--primary); text-decoration: none; font-weight: 600;">Sign in</a> to join the conversation.
                 </div>
                 `;
+            }
 
             card.innerHTML = `
                 <div class="card-header-layout">
-                    <!-- Edge Score Indicator -->
-                    <div class="score-edge">
-                        <button type="button" class="score-arrow-btn up-btn ${isUp}" data-id="${post.id}" title="Upvote">▲</button>
-                        <span class="score-value" id="score-${post.id}">${post.score}</span>
-                        <button type="button" class="score-arrow-btn down-btn ${isDown}" data-id="${post.id}" title="Downvote">▼</button>
-                    </div>
+                    ${scoreEdgeHtml}
 
-                    <!-- Title & Author -->
                     <div class="title-meta-group">
-                        <a href="/posts/${post.id}" style="text-decoration: none; color: inherit;">
-                            <h2 class="meme-title">${post.title}</h2>
-                        </a>
+                        <div style="display: flex; align-items: center; flex-wrap: wrap;">
+                            <a href="/posts/${post.id}" style="text-decoration: none; color: inherit;">
+                                <h2 class="meme-title">${escapeHtml(post.title)}</h2>
+                            </a>
+                            ${deletedBadge}
+                        </div>
                         <div class="meme-meta">Posted by <strong>${escapeHtml(post.author)}</strong> • ${timeStr}</div>
+                        ${justificationBox}
                     </div>
                 </div>
 
-                <!-- Meme Image -->
                 <div class="meme-img-container">
                     <img src="${escapeHtml(post.imagePath)}" alt="${escapeHtml(post.title)}" loading="lazy">
                 </div>
 
-                <!-- Tags -->
                 <div class="card-bottom-tags">
                     ${tagsHtml}
                 </div>
 
-                <!-- Comments Area (Hidden by default, empty initial container) -->
                 <div class="comments-section">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <strong style="font-size: 0.85rem; color: var(--muted-color);">Comments</strong>
@@ -124,14 +156,12 @@ async function initFeed(config) {
                         </button>
                     </div>
 
-                    <!-- Dropdown starts completely hidden -->
                     <div class="comments-dropdown hidden" id="dropdown-${post.id}" style="margin-top: 0.75rem;">
                         <div class="comment-list" id="comment-list-${post.id}"></div>
                         ${commentFormHtml}
                     </div>
                 </div>
-                
-                <!-- Share / Direct Link Action Bar -->
+
                 <div class="card-actions-bar">
                     <button type="button" class="btn-share" data-id="${post.id}">
                         🔗 Share Link
@@ -140,14 +170,6 @@ async function initFeed(config) {
             `;
 
             feedContainer.appendChild(card);
-            if (config.autoOpenComments) {
-                const dropdown = document.getElementById(`dropdown-${post.id}`);
-                if (dropdown) {
-                    dropdown.classList.remove('hidden');
-                    loadComments(post.id);
-                }
-            }
-
         });
 
         // Attach vote events

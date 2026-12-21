@@ -5,7 +5,7 @@ import java.util.List;
 public final class PostDtos {
     private PostDtos() {}
 
-    // Added: int userVote (1, -1, or 0 if unvoted)
+    // Added: boolean isDeleted, String adminJustification
     public record PostResponse(
             Long id,
             String title,
@@ -14,7 +14,9 @@ public final class PostDtos {
             List<String> tags,
             String author,
             String createdAt,
-            int userVote
+            int userVote,
+            boolean isDeleted,
+            String adminJustification
     ) {}
 
     public record VoteRequest(int vote) {}

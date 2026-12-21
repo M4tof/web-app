@@ -732,3 +732,49 @@ button[type="submit"]:hover,
     border-color: var(--success, #34d399);
     color: var(--success, #34d399);
 }
+
+/* Header Search Capsule */
+.search-form {
+    display: flex;
+    align-items: center;
+    background-color: #0c0a14;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 0.2rem 0.25rem 0.2rem 0.85rem; /* tight padding around the button on right */
+    max-width: 320px;
+    width: 100%;
+    transition: border-color 0.2s ease;
+}
+
+.search-form:focus-within {
+    border-color: var(--primary);
+}
+
+.search-input {
+    border: none !important;
+    background: transparent !important;
+    outline: none !important;
+    color: var(--text-color) !important;
+    font-size: 0.85rem !important;
+    padding: 0.2rem 0.5rem 0.2rem 0 !important;
+    width: 100% !important;
+}
+
+/* Compact text button */
+.search-btn {
+    background-color: var(--primary) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 14px !important;
+    padding: 0.35rem 0.75rem !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    white-space: nowrap !important;
+    width: auto !important;
+}
+
+.search-btn:hover {
+    background-color: var(--primary-hover) !important;
+}

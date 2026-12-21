@@ -34,6 +34,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const totpConfirmError = document.getElementById('totp-confirm-error');
     const cancelTotpSetupBtn = document.getElementById('cancelTotpSetupBtn');
 
+    const myPostsContainer = document.getElementById('my-posts-list');
+
     let currentCaptchaId = null;
     let is2faActive = false;
     let pendingAction = null; // 'change-password', 'setup-2fa', or 'disable-2fa'
@@ -205,6 +207,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         const revokeRes = await fetch(`/api/user/sessions/${sessionId}`, { method: 'DELETE' });
                         if (revokeRes.ok) {
                             loadSessions();
+                            loadMyPosts();
                         } else {
                             alert("Failed to revoke session.");
                         }
@@ -218,8 +221,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    loadMyPosts();
     loadSessions();
-    if (refreshSessionsBtn) refreshSessionsBtn.addEventListener('click', loadSessions);
+    if (refreshSessionsBtn) {
+        refreshSessionsBtn.addEventListener('click', () => {
+            loadSessions();
+            loadMyPosts();
+        });
+    }
 
     // 5. Change Password Modal & Captcha
     async function loadModalCaptcha() {
@@ -406,4 +415,91 @@ document.addEventListener('DOMContentLoaded', async () => {
             }, 1500);
         });
     }
+
+    async function loadMyPosts() {
+        if (!myPostsContainer) return;
+
+        try {
+            const res = await fetch('/api/user/posts');
+            if (!res.ok) return;
+
+            const posts = await res.json();
+            myPostsContainer.innerHTML = '';
+
+            if (posts.length === 0) {
+                myPostsContainer.innerHTML = `
+                    <p style="color: var(--muted-color); font-size: 0.85rem;">You haven't posted any memes yet. 
+                        <a href="/create" style="color: var(--primary);">Post your first meme!</a>
+                    </p>`;
+                return;
+            }
+
+            posts.forEach(p => {
+                const item = document.createElement('div');
+                item.className = 'session-item';
+
+                const statusBadge = p.isPromoted
+                    ? '<span class="provenance-badge badge-main" style="margin-left: 0.5rem;">Main</span>'
+                    : '<span class="provenance-badge badge-waiting" style="margin-left: 0.5rem;">Poczekalnia</span>';
+
+                const dateStr = new Date(p.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' });
+
+                item.innerHTML = `
+                    <div class="session-info">
+                        <div class="session-device">
+                            <a href="/posts/${p.id}" style="color: var(--text-color); text-decoration: none; font-weight: 700;">
+                                ${escapeHtml(p.title)}
+                            </a>
+                            ${statusBadge}
+                        </div>
+                        <div class="session-meta">
+                            Score: <strong>${p.score}</strong> • Published ${dateStr}
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <a href="/posts/${p.id}" class="btn-share" style="text-decoration: none; padding: 0.35rem 0.65rem;">
+                            View
+                        </a>
+                        <button type="button" class="btn-revoke btn-delete-post" data-id="${p.id}" title="Soft-delete post">
+                            Delete
+                        </button>
+                    </div>
+                `;
+                myPostsContainer.appendChild(item);
+            });
+
+            // Wire Delete Buttons with confirmation
+            document.querySelectorAll('.btn-delete-post').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const postId = btn.dataset.id;
+                    if (!confirm("Are you sure you want to delete this post? It will be removed from all feeds.")) {
+                        return;
+                    }
+
+                    btn.disabled = true;
+                    btn.textContent = "Deleting...";
+
+                    try {
+                        const delRes = await fetch(`/api/posts/${postId}`, { method: 'DELETE' });
+                        if (delRes.ok) {
+                            loadMyPosts(); // Refresh list
+                        } else {
+                            const err = await delRes.text();
+                            alert(err || "Failed to delete post.");
+                            btn.disabled = false;
+                            btn.textContent = "Delete";
+                        }
+                    } catch (e) {
+                        alert("Network error.");
+                        btn.disabled = false;
+                        btn.textContent = "Delete";
+                    }
+                });
+            });
+
+        } catch (err) {
+            myPostsContainer.innerHTML = '<p style="color: var(--error); font-size: 0.85rem;">Failed to load your posts.</p>';
+        }
+    }
+
 });

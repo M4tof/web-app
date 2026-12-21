@@ -54,4 +54,10 @@ public class PageContoller {
 //    public String handleError() {
 //        return "forward:/error/error.html";
 //    }
+
+    @GetMapping("/search")
+    public String searchPage() {
+        return "forward:/search.html";
+    }
+
 }
