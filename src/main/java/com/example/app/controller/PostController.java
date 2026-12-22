@@ -126,9 +126,9 @@ public class PostController {
         if (title == null || title.isBlank() || title.trim().length() < 3 || title.trim().length() > 120) {
             return ResponseEntity.badRequest().body("Title must be between 3 and 120 characters.");
         }
-        String sanitizedTitle = HtmlUtils.htmlEscape(title.trim());
-        if (sanitizedTitle.length() > 255) {
-            return ResponseEntity.badRequest().body("Title contains too many special characters.");
+        String sanitizedTitle = title.trim();
+        if (sanitizedTitle.length() < 3 || sanitizedTitle.length() > 120) {
+            return ResponseEntity.badRequest().body("Title must be between 3 and 120 characters.");
         }
 
         // 4. File Validation & Magic Bytes (NFR-19)
@@ -491,7 +491,7 @@ public class PostController {
         if (request.content() == null || request.content().isBlank()) {
             return ResponseEntity.badRequest().body("Comment cannot be empty.");
         }
-        String cleanContent = HtmlUtils.htmlEscape(request.content().trim());
+        String cleanContent = request.content().trim();
         if (cleanContent.length() > 500) {
             return ResponseEntity.badRequest().body("Comment exceeds maximum allowed length of 500 characters.");
         }
@@ -505,7 +505,9 @@ public class PostController {
                 ? request.provenance().trim()
                 : "Main";
 
-        String cleanProvenance = HtmlUtils.htmlEscape(rawProvenance);
+        String cleanProvenance = (request.provenance() != null && !request.provenance().isBlank())
+                ? request.provenance().trim()
+                : "Main";
         if (cleanProvenance.length() > 64) {
             cleanProvenance = cleanProvenance.substring(0, 64);
         }

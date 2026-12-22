@@ -392,10 +392,10 @@ async function loadComments(postId) {
             item.innerHTML = `
                 <div class="comment-header">
                     <strong>${escapeHtml(c.author)}</strong>
-                    <span class="provenance-badge ${badgeClass}">${badgeLabel}</span>
+                    <span class="provenance-badge ${badgeClass}">${escapeHtml(badgeLabel)}</span>
                     ${deleteBtnHtml}
                 </div>
-                <div class="comment-content">${c.content}</div>
+                <div class="comment-content">${escapeHtml(c.content)}</div>
             `;
             listEl.appendChild(item);
         });

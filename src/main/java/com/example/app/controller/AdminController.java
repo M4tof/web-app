@@ -260,6 +260,9 @@ public class AdminController {
         }
 
         String rawReason = (request != null && request.reason() != null) ? request.reason().trim() : "";
+        if (!rawReason.isBlank()) {
+            post.setAdminJustification(rawReason); // Store raw text
+        }
 
         // Strict Rule: Deleting from Main feed REQUIRES a justification reason!
         if (post.isPromoted() && rawReason.isBlank()) {
