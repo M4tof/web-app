@@ -89,8 +89,14 @@ public class AuthController {
             return ResponseEntity.ok("Registration successful! Check your email to activate your account.");
         }
 
-        if (request.password() == null || request.password().getBytes(StandardCharsets.UTF_8).length > 256) {
-            return ResponseEntity.badRequest().body("Password exceeds maximum allowed length.");
+        String emailError = com.example.app.util.ValidationUtils.validateEmail(request.email());
+        if (emailError != null) {
+            return ResponseEntity.badRequest().body(emailError);
+        }
+
+        String pwdError = com.example.app.util.ValidationUtils.validatePasswordComplexity(request.password());
+        if (pwdError != null) {
+            return ResponseEntity.badRequest().body(pwdError);
         }
 
         if (!captchaService.validateCaptcha(request.captchaId(), request.captchaAnswer())) {
@@ -195,6 +201,11 @@ public class AuthController {
 
         if (request.email() == null || request.email().isBlank() || request.password() == null) {
             return ResponseEntity.badRequest().body("Email and password are required.");
+        }
+
+        if (request.email().trim().length() > 254 ||
+                request.password().getBytes(StandardCharsets.UTF_8).length > 256) {
+            return ResponseEntity.badRequest().body("Credentials exceed maximum allowed length.");
         }
 
         Optional<User> userOpt = userRepository.findByEmail(request.email().trim().toLowerCase());

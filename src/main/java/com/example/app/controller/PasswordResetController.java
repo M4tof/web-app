@@ -112,8 +112,9 @@ public class PasswordResetController {
             return ResponseEntity.badRequest().body("Missing required parameters.");
         }
 
-        if (request.newPassword().getBytes(StandardCharsets.UTF_8).length > 256) {
-            return ResponseEntity.badRequest().body("Password exceeds maximum allowed length of 256 bytes.");
+        String pwdError = com.example.app.util.ValidationUtils.validatePasswordComplexity(request.newPassword());
+        if (pwdError != null) {
+            return ResponseEntity.badRequest().body(pwdError);
         }
 
         String hashedToken = passwordService.hashToken(request.token().trim());
@@ -208,7 +209,10 @@ public class PasswordResetController {
             return ResponseEntity.badRequest().body("Captcha verification failed. Please try again.");
         }
 
-        if (request.currentPassword() == null || !passwordService.verifyPassword(request.currentPassword(), user.getPasswordHash())) {
+
+        if (request.currentPassword() == null ||
+                request.currentPassword().getBytes(StandardCharsets.UTF_8).length > 256 ||
+                !passwordService.verifyPassword(request.currentPassword(), user.getPasswordHash())) {
             userLogService.logEvent(user.getId(), "PWD_CHANGE_WRONG_PASSWORD", clientIp, userAgent);
             return ResponseEntity.badRequest().body("Incorrect current password.");
         }

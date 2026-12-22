@@ -121,13 +121,14 @@ public class PostController {
                     .body("Upload limit reached. Please wait " + blockedSeconds + " seconds before posting again.");
         }
 
+
         // 3. Title Validation & Stored XSS Neutralization
-        if (title == null || title.isBlank()) {
-            return ResponseEntity.badRequest().body("Title is required.");
+        if (title == null || title.isBlank() || title.trim().length() < 3 || title.trim().length() > 120) {
+            return ResponseEntity.badRequest().body("Title must be between 3 and 120 characters.");
         }
         String sanitizedTitle = HtmlUtils.htmlEscape(title.trim());
-        if (sanitizedTitle.length() < 3 || sanitizedTitle.length() > 120) {
-            return ResponseEntity.badRequest().body("Title must be between 3 and 120 characters.");
+        if (sanitizedTitle.length() > 255) {
+            return ResponseEntity.badRequest().body("Title contains too many special characters.");
         }
 
         // 4. File Validation & Magic Bytes (NFR-19)
@@ -500,12 +501,19 @@ public class PostController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Post not found or is read-only.");
         }
 
-        String provenance = (request.provenance() != null && !request.provenance().isBlank())
+        String rawProvenance = (request.provenance() != null && !request.provenance().isBlank())
                 ? request.provenance().trim()
                 : "Main";
 
-        // Save comment
-        com.example.app.entity.Comment comment = new com.example.app.entity.Comment(postId, user.getId(), cleanContent, provenance);
+        String cleanProvenance = HtmlUtils.htmlEscape(rawProvenance);
+        if (cleanProvenance.length() > 64) {
+            cleanProvenance = cleanProvenance.substring(0, 64);
+        }
+
+        com.example.app.entity.Comment comment = new com.example.app.entity.Comment(
+                postId, user.getId(), cleanContent, cleanProvenance
+        );
+
         com.example.app.entity.Comment saved = commentRepository.save(comment);
 
 
