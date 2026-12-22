@@ -381,14 +381,38 @@ async function loadComments(postId) {
                 badgeLabel = c.provenance;
             }
 
+            const deleteBtnHtml = c.canDelete
+                ? `<button type="button" class="btn-delete-comment" data-id="${c.id}" style="margin-left: auto; background: none; border: none; color: var(--error); font-size: 0.75rem; cursor: pointer; font-weight: 600;" title="Delete comment">✕ Delete</button>`
+                : '';
+
             item.innerHTML = `
                 <div class="comment-header">
                     <strong>${escapeHtml(c.author)}</strong>
                     <span class="provenance-badge ${badgeClass}">${badgeLabel}</span>
+                    ${deleteBtnHtml}
                 </div>
                 <div class="comment-content">${c.content}</div>
             `;
             listEl.appendChild(item);
+        });
+
+        // Wire Delete Comment buttons
+        listEl.querySelectorAll('.btn-delete-comment').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const commentId = btn.dataset.id;
+                if (!confirm("Delete this comment?")) return;
+
+                try {
+                    const delRes = await fetch(`/api/comments/${commentId}`, { method: 'DELETE' });
+                    if (delRes.ok) {
+                        loadComments(postId); // Refresh comments smoothly
+                    } else {
+                        alert(await delRes.text() || "Failed to delete comment.");
+                    }
+                } catch (err) {
+                    alert("Network error deleting comment.");
+                }
+            });
         });
     } catch (e) {
         listEl.innerHTML = '<p style="color: var(--error); font-size: 0.8rem;">Failed to load comments.</p>';

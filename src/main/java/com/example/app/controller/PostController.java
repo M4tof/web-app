@@ -405,20 +405,43 @@ public class PostController {
     }
 
     public record CreateCommentRequest(String content, String provenance) {}
-    public record CommentResponse(Long id, String author, String content, String provenance, String createdAt) {}
+    public record CommentResponse(Long id, String author, String content, String provenance, String createdAt, boolean canDelete) {}
+
     // 1. GET Comments for a post (Publicly readable)
     @GetMapping("/api/posts/{postId}/comments")
-    public ResponseEntity<List<CommentResponse>> getComments(@PathVariable Long postId) {
+    public ResponseEntity<List<CommentResponse>> getComments(
+            @PathVariable Long postId,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+
+        User currentUser = null;
+        if (sessionToken != null && !sessionToken.isBlank()) {
+            String hash = passwordService.hashToken(sessionToken);
+            var sessionOpt = userSessionRepository.findBySessionTokenHash(hash);
+            if (sessionOpt.isPresent()) {
+                currentUser = userRepository.findById(sessionOpt.get().getUserId()).orElse(null);
+            }
+        }
+
+        // Check if parent post is deleted (Read-Only Guardrail)
+        boolean isParentPostDeleted = postRepository.findById(postId).map(Post::isDeleted).orElse(false);
+
+        final User finalViewer = currentUser;
         List<com.example.app.entity.Comment> comments = commentRepository.findAllByPostIdAndIsDeletedFalseOrderByCreatedAtAsc(postId);
 
         List<CommentResponse> response = comments.stream().map(c -> {
             User author = userRepository.findById(c.getUserId()).orElse(null);
             String authorName = (author != null) ? author.getEmail().split("@")[0] : "anonymous";
-            return new CommentResponse(c.getId(), authorName, c.getContent(), c.getProvenance(), c.getCreatedAt().toString());
+
+            // Can delete ONLY if parent post is active AND (viewer is author OR viewer is admin)
+            boolean canDelete = !isParentPostDeleted && finalViewer != null && !finalViewer.isBanned() &&
+                    (c.getUserId().equals(finalViewer.getId()) || finalViewer.isAdmin());
+
+            return new CommentResponse(c.getId(), authorName, c.getContent(), c.getProvenance(), c.getCreatedAt().toString(), canDelete);
         }).toList();
 
         return ResponseEntity.ok(response);
     }
+
 
     // 2. POST a comment (Only logged-in non-banned users)
     @PostMapping("/api/posts/{postId}/comments")
@@ -469,8 +492,68 @@ public class PostController {
         com.example.app.entity.Comment comment = new com.example.app.entity.Comment(postId, user.getId(), cleanContent, provenance);
         com.example.app.entity.Comment saved = commentRepository.save(comment);
 
+
         String authorName = user.getEmail().split("@")[0];
-        return ResponseEntity.ok(new CommentResponse(saved.getId(), authorName, saved.getContent(), saved.getProvenance(), saved.getCreatedAt().toString()));
+        return ResponseEntity.ok(new CommentResponse(saved.getId(), authorName, saved.getContent(), saved.getProvenance(), saved.getCreatedAt().toString(), true));
+    }
+
+    @DeleteMapping("/api/comments/{commentId}")
+    public ResponseEntity<String> deleteComment(
+            @PathVariable Long commentId,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        String clientIp = RateLimitingService.getClientIp(httpRequest);
+        String userAgent = httpRequest.getHeader("User-Agent");
+
+        // 1. Auth Check
+        if (sessionToken == null || sessionToken.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized.");
+        }
+
+        String hash = passwordService.hashToken(sessionToken);
+        var sessionOpt = userSessionRepository.findBySessionTokenHash(hash);
+        if (sessionOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session invalid or expired.");
+        }
+
+        User user = userRepository.findById(sessionOpt.get().getUserId()).orElse(null);
+        if (user == null || user.isBanned()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Forbidden.");
+        }
+
+        // 2. Fetch Comment
+        Optional<com.example.app.entity.Comment> commentOpt = commentRepository.findById(commentId);
+        if (commentOpt.isEmpty() || commentOpt.get().isDeleted()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Comment not found or already deleted.");
+        }
+
+        com.example.app.entity.Comment comment = commentOpt.get();
+
+        // 3. Parent Post Read-Only Check (Matches DB trigger)
+        Optional<Post> parentPost = postRepository.findById(comment.getPostId());
+        if (parentPost.isPresent() && parentPost.get().isDeleted()) {
+            return ResponseEntity.badRequest().body("Cannot modify comments on a deleted read-only post.");
+        }
+
+        // 4. IDOR & RBAC Authorization Check
+        boolean isOwner = comment.getUserId().equals(user.getId());
+        boolean isAdmin = user.isAdmin();
+
+        if (!isOwner && !isAdmin) {
+            userLogService.logEvent(user.getId(), "UNAUTHORIZED_COMMENT_DELETE", clientIp, userAgent);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Forbidden: You can only delete your own comments.");
+        }
+
+        // 5. Soft Delete & Audit Log
+        comment.setDeleted(true);
+        commentRepository.save(comment);
+
+        String event = isOwner ? "COMMENT_DELETED_BY_OWNER" : "COMMENT_DELETED_BY_ADMIN";
+        userLogService.logEvent(user.getId(), event, clientIp, userAgent);
+
+        System.out.println("COMMENT SOFT-DELETED: #" + comment.getId() + " (" + event + ") by " + user.getEmail());
+        return ResponseEntity.ok("Comment deleted.");
     }
 
     // 1. Fetch posts belonging to a tag (Both Main and Waiting posts)
