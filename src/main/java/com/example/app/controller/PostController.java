@@ -277,16 +277,25 @@ public class PostController {
     @PostMapping("/api/posts/{postId}/vote")
     public ResponseEntity<?> voteOnPost(
             @PathVariable Long postId,
-            @RequestBody com.example.app.dto.PostDtos.VoteRequest request, HttpServletRequest httpRequest,
-            @CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+            @RequestBody com.example.app.dto.PostDtos.VoteRequest request,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
 
         String clientIp = RateLimitingService.getClientIp(httpRequest);
         String userAgent = httpRequest.getHeader("User-Agent");
+
+        long blockedSeconds = rateLimitingService.checkRateLimit("VOTE", clientIp, userAgent, 30, 100);
+        if (blockedSeconds > 0) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header("Retry-After", String.valueOf(blockedSeconds))
+                    .body("You are voting too fast! Please wait " + blockedSeconds + " seconds.");
+        }
 
         // 1. Auth Guard (Only logged in users can vote)
         if (sessionToken == null || sessionToken.isBlank()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("You must sign in to vote.");
         }
+
 
         String sessionHash = passwordService.hashToken(sessionToken);
         var sessionOpt = userSessionRepository.findBySessionTokenHash(sessionHash);
@@ -453,6 +462,13 @@ public class PostController {
 
         String clientIp = RateLimitingService.getClientIp(httpRequest);
         String userAgent = httpRequest.getHeader("User-Agent");
+
+        long blockedSeconds = rateLimitingService.checkRateLimit("COMMENT", clientIp, userAgent, 10, 40);
+        if (blockedSeconds > 0) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header("Retry-After", String.valueOf(blockedSeconds))
+                    .body("Too many comments posted! Please wait " + blockedSeconds + " seconds.");
+        }
 
         // Auth verification
         if (sessionToken == null || sessionToken.isBlank()) {
@@ -728,9 +744,20 @@ public class PostController {
     }
 
     @GetMapping("/api/posts/search")
-    public ResponseEntity<List<com.example.app.dto.PostDtos.PostResponse>> searchPosts(
+    public ResponseEntity<?> searchPosts(
             @RequestParam(name = "q", defaultValue = "") String query,
-            @CookieValue(name = "SESSIONID", required = false) String sessionToken) {
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        String clientIp = RateLimitingService.getClientIp(httpRequest);
+        String userAgent = httpRequest.getHeader("User-Agent");
+
+        long blockedSeconds = rateLimitingService.checkRateLimit("SEARCH", clientIp, userAgent, 30, 100);
+        if (blockedSeconds > 0) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header("Retry-After", String.valueOf(blockedSeconds))
+                    .body("Too many search queries. Please wait " + blockedSeconds + " seconds.");
+        }
 
         String sanitized = query.trim();
         if (sanitized.isBlank()) {

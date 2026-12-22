@@ -337,6 +337,10 @@ async function handleVote(postId, direction) {
             window.location.href = '/login';
             return;
         }
+        if (res.status === 429) {
+            alert(await res.text() || "Slow down! You are voting too fast.");
+            return;
+        }
         if (!res.ok) return;
 
         const result = await res.json();

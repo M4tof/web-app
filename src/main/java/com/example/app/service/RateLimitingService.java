@@ -31,19 +31,27 @@ public class RateLimitingService {
      * @return 0 if allowed; or remaining penalty seconds if blocked.
      */
     public synchronized long checkRateLimit(String action, String ip, String userAgent) {
+        return checkRateLimit(action, ip, userAgent, MAX_DEVICE_ATTEMPTS, MAX_GLOBAL_IP_ATTEMPTS);
+    }
+
+    public synchronized long checkRateLimit(String action, String ip, String userAgent, int maxDevice, int maxGlobal) {
         Instant now = Instant.now();
 
         String uaHash = (userAgent != null) ? Integer.toHexString(userAgent.hashCode()) : "unknown";
-
-        // Prefix with the action name so LOGIN and REGISTER never interfere with each other!
         String deviceKey = action + "#" + ip + "#" + uaHash;
         String globalIpKey = action + "#GLOBAL#" + ip;
 
-        long deviceBlock = checkBucket(deviceKey, MAX_DEVICE_ATTEMPTS, now);
-        if (deviceBlock > 0) return deviceBlock;
+        long deviceBlock = checkBucket(deviceKey, maxDevice, now);
+        if (deviceBlock > 0) {
+            System.out.println("RATE LIMIT [" + action + " - DEVICE]: Blocked " + deviceKey + " for " + deviceBlock + "s");
+            return deviceBlock;
+        }
 
-        long globalBlock = checkBucket(globalIpKey, MAX_GLOBAL_IP_ATTEMPTS, now);
-        if (globalBlock > 0) return globalBlock;
+        long globalBlock = checkBucket(globalIpKey, maxGlobal, now);
+        if (globalBlock > 0) {
+            System.out.println("RATE LIMIT [" + action + " - GLOBAL]: Flood on " + ip + " blocked for " + globalBlock + "s");
+            return globalBlock;
+        }
 
         return 0;
     }

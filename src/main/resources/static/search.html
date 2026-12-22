@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MemeHub - Search</title>
+    <title>JW - Search</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="stylesheet" href="/css/global.css">
     <script src="/js/env-badge.js" defer></script>
@@ -82,7 +82,7 @@
     <a href="/" class="brand-group">
         <img src="/favicon.ico" alt="Logo" class="brand-logo" width="56" height="56" style="width: 56px; height: 56px; object-fit: contain;">
         <div class="brand-text">
-            <h1>MemeHub</h1>
+            <h1>JW</h1>
             <p>Cybersecurity & Meme Microblog Platform</p>
         </div>
     </a>
@@ -137,7 +137,7 @@
         document.getElementById('headerSearchInput').value = query;
         document.getElementById('query-heading').innerHTML = `Search results for: <span style="color: var(--primary);">"${escapeHtml(query)}"</span>`;
         document.getElementById('search-tab').textContent = `Search: ${query.substring(0, 15)}`;
-        document.title = `MemeHub - Search: "${query}"`;
+        document.title = `JW - Search: "${query}"`;
 
         initFeed({
             endpoint: `/api/posts/search?q=${encodeURIComponent(query)}`,
