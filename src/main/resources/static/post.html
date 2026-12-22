@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MemeHub - Post</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/global.css">
+    <script src="/js/env-badge.js" defer></script>
+    <script src="/js/feed.js" defer></script>
+    <style>
+        .top-header {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            gap: 1rem;
+        }
+        .brand-group { display: flex; align-items: center; gap: 1rem; text-decoration: none; }
+        .brand-text h1 { font-size: 1.75rem; color: var(--primary); line-height: 1.1; }
+        .brand-text p { font-size: 0.8rem; color: var(--muted-color); margin-top: 0.2rem; }
+        .auth-actions { display: flex; gap: 0.75rem; align-items: center; }
+
+        .btn-nav {
+            padding: 0.55rem 1.15rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-nav-primary { background-color: var(--primary); color: #fff; }
+        .btn-nav-secondary { background-color: transparent; border: 1px solid var(--border); color: var(--text-color); }
+
+        .feed-container { max-width: 1000px; margin: 2rem auto 3rem auto; padding: 0 1.5rem; }
+        .back-nav { margin-bottom: 1.25rem; }
+        .back-nav a { color: var(--primary); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+        .back-nav a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<header class="top-header">
+    <a href="/" class="brand-group">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo" width="56" height="56" style="width: 56px; height: 56px; object-fit: contain;">
+        <div class="brand-text">
+            <h1>MemeHub</h1>
+            <p>Cybersecurity & Meme Microblog Platform</p>
+        </div>
+    </a>
+
+    <!-- Header Search Bar -->
+    <form class="search-form" action="/search" method="GET">
+        <input type="text" name="q" class="search-input" placeholder="Search memes or tags..." maxlength="64" required>
+        <button type="submit" class="search-btn">Search</button>
+    </form>
+
+    <div class="auth-actions" id="auth-actions">
+        <a href="/login" class="btn-nav btn-nav-secondary">Login</a>
+        <a href="/register" class="btn-nav btn-nav-primary">Register</a>
+    </div>
+</header>
+
+<main class="feed-container">
+    <div class="back-nav">
+        <a href="/">← Back to Main Feed</a>
+    </div>
+
+    <div id="single-post-feed">
+        <p style="color: var(--muted-color); text-align: center; padding: 4rem 1rem;">Loading post...</p>
+    </div>
+</main>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const parts = window.location.pathname.split('/posts/');
+        const postId = parts[1] ? parts[1].replace(/[^0-9]/g, '') : null;
+
+        if (!postId) {
+            document.getElementById('single-post-feed').innerHTML = '<p style="color: var(--error); text-align: center; padding: 4rem 1rem;">Invalid post URL.</p>';
+            return;
+        }
+
+        initFeed({
+            endpoint: `/api/posts/${postId}`,
+            containerId: 'single-post-feed',
+            provenance: 'Post',
+            emptyTitle: 'Post not found',
+            emptySubtitle: 'This post may have been removed or deleted.',
+            autoOpenComments: true
+        });
+    });
+</script>
+
+</body>
+</html>

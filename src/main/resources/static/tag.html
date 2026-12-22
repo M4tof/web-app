@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MemeHub - Tag Community</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/global.css">
+    <script src="/js/env-badge.js" defer></script>
+    <script src="/js/feed.js" defer></script>
+    <style>
+        .top-header {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            gap: 1rem;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            text-decoration: none;
+        }
+
+        .brand-text h1 {
+            font-size: 1.75rem;
+            color: var(--primary);
+            line-height: 1.1;
+        }
+
+        .brand-text p {
+            font-size: 0.8rem;
+            color: var(--muted-color);
+            margin-top: 0.2rem;
+        }
+
+        .auth-actions {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .btn-nav {
+            padding: 0.55rem 1.15rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .btn-nav-primary {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-nav-secondary {
+            background-color: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-color);
+        }
+
+        .tabs-container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 1.75rem auto 0 auto;
+            padding: 0 1.5rem;
+            display: flex;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.35rem;
+        }
+
+        .tab-btn {
+            background-color: #120e1e;
+            color: var(--muted-color);
+            border: 2px solid var(--border);
+            padding: 0.65rem 1.5rem;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            margin-bottom: -2px;
+        }
+
+        .tab-btn.active {
+            background-color: var(--card-bg);
+            color: #ffffff;
+            border-color: var(--primary);
+            border-bottom-color: var(--card-bg);
+            z-index: 2;
+        }
+
+        .feed-container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto 3rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .feed-box {
+            background-color: var(--card-bg);
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            min-height: 550px;
+            padding: 2rem;
+            box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.7);
+        }
+
+        .community-header {
+            text-align: center;
+            padding: 1rem 0 2rem 0;
+            border-bottom: 1px dashed var(--border);
+            margin-bottom: 2rem;
+        }
+
+        .community-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -0.02rem;
+        }
+    </style>
+</head>
+<body>
+
+<header class="top-header">
+    <a href="/" class="brand-group">
+        <img src="/favicon.ico" alt="Logo" class="brand-logo" width="56" height="56" style="width: 56px; height: 56px; object-fit: contain;">
+        <div class="brand-text">
+            <h1>MemeHub</h1>
+            <p>Cybersecurity & Meme Microblog Platform</p>
+        </div>
+    </a>
+
+    <!-- Header Search Bar -->
+    <form class="search-form" action="/search" method="GET">
+        <input type="text" name="q" class="search-input" placeholder="Search memes or tags..." maxlength="64" required>
+        <button type="submit" class="search-btn">Search</button>
+    </form>
+
+    <div class="auth-actions" id="auth-actions">
+        <a href="/login" class="btn-nav btn-nav-secondary">Login</a>
+        <a href="/register" class="btn-nav btn-nav-primary">Register</a>
+    </div>
+</header>
+
+<div class="tabs-container">
+    <nav class="nav-tabs">
+        <a href="/waiting-room" class="tab-btn">Poczekalnia</a>
+        <a href="/" class="tab-btn">Main</a>
+        <a href="#" class="tab-btn active" id="community-tab">t/community</a>
+    </nav>
+</div>
+
+<main class="feed-container">
+    <div class="feed-box" id="tag-feed">
+        <div class="community-header">
+            <h2 id="tag-title" class="community-title">#tag</h2>
+            <p id="tag-subtitle" style="color: var(--muted-color); font-size: 0.9rem; margin-top: 0.35rem;">
+                Automatic dynamic community for posts tagged with this keyword
+            </p>
+        </div>
+
+        <div id="posts-container">
+            <p style="color: var(--muted-color); text-align: center; padding: 4rem 1rem;">Loading community feed...</p>
+        </div>
+    </div>
+</main>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        let tag = '';
+        if (window.location.pathname.includes('/t/')) {
+            tag = window.location.pathname.split('/t/')[1].split('/')[0];
+        } else {
+            tag = new URLSearchParams(window.location.search).get('tag') || 'all';
+        }
+        tag = decodeURIComponent(tag).toLowerCase().trim().replace(/[^a-z0-9_-]/g, '');
+
+        let hash = 0;
+        for (let i = 0; i < tag.length; i++) {
+            hash = tag.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        const hue = Math.abs(hash) % 360;
+
+        const tagColor = `hsl(${hue}, 85%, 65%)`;
+        const bgGlow = `radial-gradient(circle at top right, hsla(${hue}, 85%, 65%, 0.12), transparent 550px)`;
+        const boxBorder = `hsla(${hue}, 85%, 65%, 0.85)`;
+
+        document.body.style.backgroundImage = bgGlow;
+
+        const feedBox = document.getElementById('tag-feed');
+        feedBox.style.borderColor = boxBorder;
+
+        const communityTab = document.getElementById('community-tab');
+        communityTab.textContent = `t/${tag}`;
+        communityTab.style.borderColor = boxBorder;
+        communityTab.style.borderBottomColor = 'var(--card-bg)';
+        communityTab.style.color = tagColor;
+
+        const tagTitle = document.getElementById('tag-title');
+        tagTitle.textContent = `#${tag}`;
+        tagTitle.style.color = tagColor;
+
+        document.title = `MemeHub - t/${tag}`;
+
+        initFeed({
+            endpoint: `/api/posts/tag/${encodeURIComponent(tag)}`,
+            containerId: 'posts-container',
+            provenance: `Tag: #${tag}`,
+            emptyTitle: `No memes tagged with #${tag} yet!`,
+            emptySubtitle: `Be the first to create a meme and add the tag <strong>#${tag}</strong>.`
+        });
+    });
+</script>
+
+</body>
+</html>
