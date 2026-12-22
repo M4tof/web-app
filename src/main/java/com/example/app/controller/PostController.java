@@ -266,7 +266,8 @@ public class PostController {
                     p.getCreatedAt().toString(),
                     userVote,
                     p.isDeleted(),
-                    p.getAdminJustification()
+                    p.getAdminJustification(),
+                    p.isPromoted()
             );
         }).toList();
 
@@ -395,7 +396,8 @@ public class PostController {
                     p.getCreatedAt().toString(),
                     userVote,
                     p.isDeleted(),
-                    p.getAdminJustification()
+                    p.getAdminJustification(),
+                    p.isPromoted()
             );
         }).toList();
 
@@ -512,7 +514,8 @@ public class PostController {
                     p.getCreatedAt().toString(),
                     userVote,
                     p.isDeleted(),
-                    p.getAdminJustification()
+                    p.getAdminJustification(),
+                    p.isPromoted()
             );
         }).toList();
 
@@ -560,8 +563,9 @@ public class PostController {
                 authorName,
                 p.getCreatedAt().toString(),
                 userVote,
-                p.isDeleted(),              // <--- Include deletion status
-                p.getAdminJustification()   // <--- Include justification reason
+                p.isDeleted(),
+                p.getAdminJustification(),
+                p.isPromoted()
         ));
     }
 
@@ -695,7 +699,8 @@ public class PostController {
                     p.getCreatedAt().toString(),
                     userVote,
                     p.isDeleted(),
-                    p.getAdminJustification()
+                    p.getAdminJustification(),
+                    p.isPromoted()
             );
         }).toList();
 

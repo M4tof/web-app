@@ -1,8 +1,10 @@
 package com.example.app.controller;
 
+import com.example.app.entity.Post;
 import com.example.app.entity.User;
 import com.example.app.entity.UserLog;
 import com.example.app.entity.UserSession;
+import com.example.app.repository.PostRepository;
 import com.example.app.repository.UserLogRepository;
 import com.example.app.repository.UserRepository;
 import com.example.app.repository.UserSessionRepository;
@@ -27,17 +29,20 @@ public class AdminController {
     private final UserLogRepository userLogRepository;
     private final PasswordService passwordService;
     private final UserLogService userLogService;
+    private final PostRepository postRepository;
 
     public AdminController(UserRepository userRepository,
                            UserSessionRepository userSessionRepository,
                            UserLogRepository userLogRepository,
                            PasswordService passwordService,
-                           UserLogService userLogService) {
+                           UserLogService userLogService,
+                           PostRepository postRepository) {
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
         this.userLogRepository = userLogRepository;
         this.passwordService = passwordService;
         this.userLogService = userLogService;
+        this.postRepository = postRepository;
     }
 
     public record AdminLogResponse(
@@ -222,6 +227,115 @@ public class AdminController {
 
         System.out.println("ADMIN ACTION: User #" + target.getId() + " (" + target.getEmail() + ") was UNBANNED by " + admin.getEmail());
         return ResponseEntity.ok("User unbanned.");
+    }
+
+    public record AdminDeletePostRequest(String reason) {}
+    public record AdminDeletedPostResponse(
+            Long id, String title, String authorEmail, boolean isPromoted,
+            int score, String adminJustification, String createdAt
+    ) {}
+
+
+    // 1. Admin Soft-Delete Post (Mandatory reason if on Main)
+    @DeleteMapping("/api/admin/posts/{postId}")
+    public ResponseEntity<?> adminDeletePost(
+            @PathVariable Long postId,
+            @RequestBody(required = false) AdminDeletePostRequest request,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        User admin = verifyAdminAccess(sessionToken, httpRequest);
+        if (admin == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Forbidden: Admin access required.");
+        }
+
+        Optional<com.example.app.entity.Post> postOpt = postRepository.findById(postId);
+        if (postOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Post not found.");
+        }
+
+        com.example.app.entity.Post post = postOpt.get();
+        if (post.isDeleted()) {
+            return ResponseEntity.badRequest().body("Post is already deleted.");
+        }
+
+        String rawReason = (request != null && request.reason() != null) ? request.reason().trim() : "";
+
+        // Strict Rule: Deleting from Main feed REQUIRES a justification reason!
+        if (post.isPromoted() && rawReason.isBlank()) {
+            return ResponseEntity.badRequest().body("Deleting a post from the Main feed requires a mandatory text justification.");
+        }
+
+        if (!rawReason.isBlank()) {
+            String safeReason = org.springframework.web.util.HtmlUtils.htmlEscape(rawReason);
+            post.setAdminJustification(safeReason);
+        }
+
+        post.setDeleted(true);
+        postRepository.save(post);
+
+        String ip = RateLimitingService.getClientIp(httpRequest);
+        String ua = httpRequest.getHeader("User-Agent");
+        userLogService.logEvent(admin.getId(), "POST_DELETED_BY_ADMIN", ip, ua);
+
+        System.out.println("ADMIN MODERATION: Post #" + post.getId() + " deleted by " + admin.getEmail() +
+                (post.isPromoted() ? " [Reason: " + post.getAdminJustification() + "]" : " [From Waiting Queue]"));
+
+        return ResponseEntity.ok("Post soft-deleted by administrator.");
+    }
+
+    // 2. Get all soft-deleted posts for restoration
+    @GetMapping("/api/admin/posts/deleted")
+    public ResponseEntity<?> getDeletedPosts(
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        User admin = verifyAdminAccess(sessionToken, httpRequest);
+        if (admin == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Forbidden.");
+        }
+
+        List<com.example.app.entity.Post> deleted = postRepository.findAllByIsDeletedTrueOrderByCreatedAtDesc();
+
+        List<AdminDeletedPostResponse> response = deleted.stream().map(p -> {
+            String email = userRepository.findById(p.getUserId()).map(User::getEmail).orElse("Unknown");
+            return new AdminDeletedPostResponse(
+                    p.getId(), p.getTitle(), email, p.isPromoted(),
+                    p.getScore(), p.getAdminJustification(), p.getCreatedAt().toString()
+            );
+        }).toList();
+
+        return ResponseEntity.ok(response);
+    }
+
+    // 3. Restore a soft-deleted post
+    @PostMapping("/api/admin/posts/{postId}/restore")
+    public ResponseEntity<?> restorePost(
+            @PathVariable Long postId,
+            @CookieValue(name = "SESSIONID", required = false) String sessionToken,
+            HttpServletRequest httpRequest) {
+
+        User admin = verifyAdminAccess(sessionToken, httpRequest);
+        if (admin == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Forbidden.");
+        }
+
+        Optional<com.example.app.entity.Post> postOpt = postRepository.findById(postId);
+        if (postOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Post not found.");
+        }
+
+        com.example.app.entity.Post post = postOpt.get();
+        post.setDeleted(false);
+        post.setAdminJustification(null); // Clear old justification upon restoration
+        postRepository.save(post);
+
+        String ip = RateLimitingService.getClientIp(httpRequest);
+        String ua = httpRequest.getHeader("User-Agent");
+        userLogService.logEvent(admin.getId(), "POST_RESTORED_BY_ADMIN", ip, ua);
+
+        System.out.println("ADMIN MODERATION: Post #" + post.getId() + " RESTORED by " + admin.getEmail());
+        return ResponseEntity.ok("Post restored successfully.");
     }
 
 }

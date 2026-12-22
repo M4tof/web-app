@@ -7,6 +7,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const usersTbody = document.getElementById('users-tbody');
     const refreshUsersBtn = document.getElementById('refreshUsersBtn');
 
+    const deletedTbody = document.getElementById('deleted-posts-tbody');
+    const refreshDeletedBtn = document.getElementById('refreshDeletedBtn');
+
 
     let allLogs = [];
 
@@ -172,6 +175,61 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    async function loadDeletedPosts() {
+        try {
+            const res = await fetch('/api/admin/posts/deleted');
+            if (!res.ok) return;
+
+            const posts = await res.json();
+            deletedTbody.innerHTML = '';
+
+            if (posts.length === 0) {
+                deletedTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--muted-color);">No deleted posts found.</td></tr>';
+                return;
+            }
+
+            posts.forEach(p => {
+                const tr = document.createElement('tr');
+                const originBadge = p.isPromoted
+                    ? '<span class="event-pill evt-warn">MAIN</span>'
+                    : '<span class="event-pill" style="background: rgba(148,163,184,0.15); color: #94a3b8;">WAITING</span>';
+
+                const reasonText = p.adminJustification
+                    ? escapeHtml(p.adminJustification)
+                    : '<span style="color: var(--muted-color); font-style: italic;">No reason (Owner / Waiting)</span>';
+
+                tr.innerHTML = `
+                    <td style="color: var(--muted-color);">#${p.id}</td>
+                    <td><a href="/posts/${p.id}" style="color: var(--primary); text-decoration: none; font-weight: 600;">${escapeHtml(p.title)}</a></td>
+                    <td>${escapeHtml(p.authorEmail)}</td>
+                    <td>${originBadge}</td>
+                    <td style="font-size: 0.8rem;">${reasonText}</td>
+                    <td>
+                        <button type="button" class="btn-share btn-restore-post" data-id="${p.id}" style="color: var(--success); border-color: var(--success);">
+                            ↺ Restore
+                        </button>
+                    </td>
+                `;
+                deletedTbody.appendChild(tr);
+            });
+
+            document.querySelectorAll('.btn-restore-post').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const postId = btn.dataset.id;
+                    const res = await fetch(`/api/admin/posts/${postId}/restore`, { method: 'POST' });
+                    if (res.ok) {
+                        loadDeletedPosts();
+                        loadAuditLogs();
+                    } else {
+                        alert(await res.text());
+                    }
+                });
+            });
+        } catch (err) {
+            deletedTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--error);">Failed to load deleted posts.</td></tr>';
+        }
+    }
+
     // Live Client-Side Filtering
     filterInput.addEventListener('input', () => {
         const q = filterInput.value.toLowerCase().trim();
@@ -190,6 +248,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     refreshBtn.addEventListener('click', loadAuditLogs);
 
     loadAuditLogs();
+
+    if (refreshDeletedBtn) refreshDeletedBtn.addEventListener('click', loadDeletedPosts);
+    loadDeletedPosts();
 
     function escapeHtml(str) {
         return str.replace(/[&<>'"]/g, t => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t] || t));

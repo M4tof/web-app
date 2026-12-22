@@ -6,6 +6,8 @@ async function initFeed(config) {
     const feedContainer = document.getElementById(config.containerId);
     const authActions = document.getElementById('auth-actions');
     let isUserLoggedIn = false;
+    let isCurrentUserAdmin = false;
+
 
     // 1. Session check to update header buttons
     try {
@@ -15,6 +17,7 @@ async function initFeed(config) {
             const user = await res.json();
             const username = user.email.split('@')[0];
 
+            isCurrentUserAdmin = Boolean(user.isAdmin);
             const adminBtnHtml = user.isAdmin
                 ? `<a href="/admin" class="btn-nav btn-nav-primary" style="background-color: #fbbf24; color: #0c0a14;">🛡️ Admin</a>`
                 : '';
@@ -90,6 +93,12 @@ async function initFeed(config) {
                    </div>`
                 : '';
 
+            const adminDeleteBtnHtml = (isCurrentUserAdmin && !post.isDeleted)
+                ? `<button type="button" class="btn-revoke btn-admin-delete" data-id="${post.id}" data-promoted="${post.isPromoted}" style="margin-right: 0.5rem;">
+           🛡️ Delete Post
+       </button>`
+                : '';
+
             // Read-Only Voting: Disable buttons if post is deleted
             const scoreEdgeHtml = post.isDeleted
                 ? `
@@ -144,6 +153,7 @@ async function initFeed(config) {
                         <div class="meme-meta">Posted by <strong>${escapeHtml(post.author)}</strong> • ${timeStr}</div>
                         ${justificationBox}
                     </div>
+                    
                 </div>
 
                 <div class="meme-img-container">
@@ -169,13 +179,66 @@ async function initFeed(config) {
                 </div>
 
                 <div class="card-actions-bar">
-                    <button type="button" class="btn-share" data-id="${post.id}">
-                        🔗 Share Link
-                    </button>
-                </div>
+    ${adminDeleteBtnHtml}
+    <button type="button" class="btn-share" data-id="${post.id}">
+        🔗 Share Link
+    </button>
+</div>
             `;
 
             feedContainer.appendChild(card);
+        });
+
+        document.querySelectorAll('.btn-admin-delete').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const postId = btn.dataset.id;
+                const isPromoted = btn.dataset.promoted === 'true';
+                let reason = "";
+
+                if (isPromoted) {
+                    // Main feed -> Mandatory justification!
+                    reason = prompt("MAIN FEED REMOVAL: Please enter the mandatory justification reason (visible to users):");
+                    if (reason === null) return; // Cancelled
+                    if (reason.trim() === "") {
+                        alert("Error: A justification reason is mandatory when removing posts from the Main feed.");
+                        return;
+                    }
+                } else {
+                    // Waiting room -> No reason required
+                    if (!confirm("Remove this post from Poczekalnia (Waiting Room)?")) return;
+                }
+
+                btn.disabled = true;
+                btn.textContent = "Removing...";
+
+                try {
+                    const res = await fetch(`/api/admin/posts/${postId}`, {
+                        method: 'DELETE',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ reason: reason.trim() })
+                    });
+
+                    if (res.ok) {
+                        if (config.autoOpenComments) {
+                            // If on single post view /posts/{id}, reload to show the [DELETED] read-only banner!
+                            window.location.reload();
+                        } else {
+                            // On feed, remove card smoothly
+                            const card = document.getElementById(`post-${postId}`);
+                            if (card) card.remove();
+                        }
+                    } else {
+                        const err = await res.text();
+                        alert(err || "Failed to delete post.");
+                        btn.disabled = false;
+                        btn.textContent = "🛡️ Delete Post";
+                    }
+                } catch (e) {
+                    alert("Network error.");
+                    btn.disabled = false;
+                    btn.textContent = "🛡️ Delete Post";
+                }
+            });
         });
 
         // Attach vote events

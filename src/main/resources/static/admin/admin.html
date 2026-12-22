@@ -169,6 +169,39 @@
             </table>
         </div>
     </section>
+
+
+    <!-- Deleted Posts & Restore Card (FR-21) -->
+    <section class="card" style="border-color: rgba(251, 191, 36, 0.3); margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <div>
+                <h2 style="margin-bottom: 0.2rem;">Soft-Deleted Content & Restoration</h2>
+                <p style="font-size: 0.8rem; color: var(--muted-color);">Inspect removed posts and restore accidental deletions</p>
+            </div>
+            <button type="button" id="refreshDeletedBtn" class="btn-nav btn-nav-secondary" style="padding: 0.45rem 0.85rem; background: var(--border); color: var(--text-color);">↻ Refresh</button>
+        </div>
+
+        <div class="table-scroll-wrapper" style="max-height: 350px;">
+            <table class="logs-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Author</th>
+                    <th>Origin</th>
+                    <th>Removal Justification</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody id="deleted-posts-tbody">
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--muted-color);">Loading deleted posts...</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
 </main>
 
 </body>

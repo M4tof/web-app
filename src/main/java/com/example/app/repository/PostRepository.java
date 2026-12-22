@@ -28,4 +28,5 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     )
     List<Post> searchPosts(@org.springframework.data.repository.query.Param("query") String query);
 
+    List<Post> findAllByIsDeletedTrueOrderByCreatedAtDesc();
 }
