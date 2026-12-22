@@ -440,7 +440,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 const statusBadge = p.isPromoted
                     ? '<span class="provenance-badge badge-main" style="margin-left: 0.5rem;">Main</span>'
-                    : '<span class="provenance-badge badge-waiting" style="margin-left: 0.5rem;">Poczekalnia</span>';
+                    : '<span class="provenance-badge badge-waiting" style="margin-left: 0.5rem;">Waiting Queue</span>';
 
                 const dateStr = new Date(p.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' });
 

@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         formData.append('image', file);
         formData.append('tags', Array.from(selectedTags).join(','));
 
-        output.textContent = "Uploading meme to Poczekalnia...";
+        output.textContent = "Uploading meme to Waiting Queue...";
         output.style.borderColor = "var(--border)";
         output.style.color = "var(--muted-color)";
         const submitBtn = document.getElementById('submitPostBtn');

@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             feedContainer.innerHTML = `
                 <div style="text-align: center; color: var(--muted-color); padding: 5rem 1rem;">
                     <h3>The Main Feed is currently empty!</h3>
-                    <p style="margin-top: 0.5rem;">Vote on memes in <a href="/waiting-room" style="color: var(--primary);">Poczekalnia</a> to promote them here (needs &ge; 5 votes).</p>
+                    <p style="margin-top: 0.5rem;">Vote on memes in <a href="/waiting-room" style="color: var(--primary);">Waiting Room</a> to promote them here (needs &ge; 5 votes).</p>
                 </div>
             `;
             return;

@@ -205,7 +205,7 @@ async function initFeed(config) {
                     }
                 } else {
                     // Waiting room -> No reason required
-                    if (!confirm("Remove this post from Poczekalnia (Waiting Room)?")) return;
+                    if (!confirm("Remove this post from Waiting Room")) return;
                 }
 
                 btn.disabled = true;

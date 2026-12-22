@@ -11,7 +11,7 @@
                 containerId: 'main-feed',
                 provenance: 'Main',
                 emptyTitle: 'The Main Feed is currently empty!',
-                emptySubtitle: 'Vote on memes in <a href="/waiting-room" style="color: var(--primary);">Poczekalnia</a> to promote them here (needs &ge; 5 votes).'
+                emptySubtitle: 'Vote on memes in <a href="/waiting-room" style="color: var(--primary);">Waiting Queue</a> to promote them here (needs &ge; 5 votes).'
             });
         });
     </script>
@@ -199,43 +199,6 @@
         <p style="color: var(--muted-color); font-size: 0.95rem; margin-top: 2rem;">Loading Main Feed...</p>
     </div>
 </main>
-
-<!-- Session & State Script -->
-<script>
-    document.addEventListener('DOMContentLoaded', async () => {
-        const authActions = document.getElementById('auth-actions');
-
-        try {
-            const res = await fetch('/api/me');
-
-            if (res.ok) {
-                const user = await res.json();
-                const username = user.email.split('@')[0];
-
-                authActions.innerHTML = `
-                        <a href="create/create-post.html" class="btn-nav btn-nav-primary" style="background-color: var(--success, #34d399); color: #0c0a14;">
-                            + Post Meme
-                        </a>
-                        <a href="/dashboard" class="btn-nav btn-nav-secondary">
-                            Dashboard (${escapeHtml(username)})
-                        </a>
-                        <button type="button" class="btn-nav btn-nav-secondary" id="quickLogoutBtn" style="color: var(--error, #fb7185);">
-                            Sign Out
-                        </button>
-                    `;
-
-                document.getElementById('quickLogoutBtn').addEventListener('click', async () => {
-                    await fetch('/api/logout', { method: 'POST' });
-                    window.location.reload();
-                });
-            }
-        } catch (err) {}
-
-        function escapeHtml(str) {
-            return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
-        }
-    });
-</script>
 
 </body>
 </html>

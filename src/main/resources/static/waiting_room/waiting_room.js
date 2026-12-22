@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (posts.length === 0) {
             feedContainer.innerHTML = `
                 <div style="text-align: center; color: var(--muted-color); padding: 4rem 1rem;">
-                    <h3>Poczekalnia is empty!</h3>
+                    <h3>Waiting Queue is empty!</h3>
                     <p style="margin-top: 0.5rem;">Be the first to post a meme.</p>
                 </div>
             `;
@@ -181,7 +181,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
     } catch (e) {
-        feedContainer.innerHTML = `<p style="color: var(--error);">Error loading Poczekalnia feed.</p>`;
+        feedContainer.innerHTML = `<p style="color: var(--error);">Error loading Waiting Queue feed.</p>`;
     }
 
     async function handleVote(postId, direction) {

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MemeHub - Tag Community</title>
+    <title>JW - Tag Community</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="stylesheet" href="/css/global.css">
     <script src="/js/env-badge.js" defer></script>
@@ -142,7 +142,7 @@
     <a href="/" class="brand-group">
         <img src="/favicon.ico" alt="Logo" class="brand-logo" width="56" height="56" style="width: 56px; height: 56px; object-fit: contain;">
         <div class="brand-text">
-            <h1>MemeHub</h1>
+            <h1>JW</h1>
             <p>Cybersecurity & Meme Microblog Platform</p>
         </div>
     </a>
@@ -161,7 +161,7 @@
 
 <div class="tabs-container">
     <nav class="nav-tabs">
-        <a href="/waiting-room" class="tab-btn">Poczekalnia</a>
+        <a href="/waiting-room" class="tab-btn">Waiting Queue</a>
         <a href="/" class="tab-btn">Main</a>
         <a href="#" class="tab-btn active" id="community-tab">t/community</a>
     </nav>
@@ -217,7 +217,7 @@
         tagTitle.textContent = `#${tag}`;
         tagTitle.style.color = tagColor;
 
-        document.title = `MemeHub - t/${tag}`;
+        document.title = `JW - t/${tag}`;
 
         initFeed({
             endpoint: `/api/posts/tag/${encodeURIComponent(tag)}`,
