@@ -18,6 +18,24 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
 
+        String method = request.getMethod();
+        if ("POST".equals(method) || "PUT".equals(method) || "DELETE".equals(method) || "PATCH".equals(method)) {
+            String origin = request.getHeader("Origin");
+            String host = request.getHeader("Host");
+
+            // If browser sent an Origin header, it MUST match our Host
+            if (origin != null && host != null) {
+                String cleanOrigin = origin.replaceFirst("^https?://", "");
+                if (!cleanOrigin.equalsIgnoreCase(host)) {
+                    System.out.println("SECURITY ALERT: CSRF Origin Mismatch! Origin=" + origin + " vs Host=" + host);
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("text/plain");
+                    response.getWriter().write("Forbidden: CSRF Origin Mismatch");
+                    return;
+                }
+            }
+        }
+
         // 1. HSTS: Force browsers to strictly use HTTPS for 1 year (prevents SSL-stripping)
         response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
 

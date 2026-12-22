@@ -153,4 +153,10 @@ public class CaptchaService {
             return false;
         }
     }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedRate = 300_000) // Every 5 minutes
+    public void purgeExpiredCaptchas() {
+        Instant now = Instant.now();
+        store.entrySet().removeIf(entry -> now.isAfter(entry.getValue().expiresAt()));
+    }
 }
