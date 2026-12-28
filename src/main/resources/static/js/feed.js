@@ -1,13 +1,8 @@
-// ==============================================================
-// SHARED FEED ENGINE (Powers Main, Waiting Room, and Tags)
-// ==============================================================
-
 async function initFeed(config) {
     const feedContainer = document.getElementById(config.containerId);
     const authActions = document.getElementById('auth-actions');
     let isUserLoggedIn = false;
     let isCurrentUserAdmin = false;
-
 
     // 1. Session check to update header buttons
     try {
@@ -15,13 +10,12 @@ async function initFeed(config) {
         if (res.ok) {
             isUserLoggedIn = true;
             const user = await res.json();
+            isCurrentUserAdmin = Boolean(user.isAdmin);
             const username = user.email.split('@')[0];
 
-            isCurrentUserAdmin = Boolean(user.isAdmin);
-            const adminBtnHtml = user.isAdmin
+            const adminBtnHtml = isCurrentUserAdmin
                 ? `<a href="/admin" class="btn-nav btn-nav-primary" style="background-color: #fbbf24; color: #0c0a14;">🛡️ Admin</a>`
                 : '';
-
 
             if (authActions) {
                 authActions.innerHTML = `
@@ -95,8 +89,8 @@ async function initFeed(config) {
 
             const adminDeleteBtnHtml = (isCurrentUserAdmin && !post.isDeleted)
                 ? `<button type="button" class="btn-revoke btn-admin-delete" data-id="${post.id}" data-promoted="${post.isPromoted}" style="margin-right: 0.5rem;">
-           🛡️ Delete Post
-       </button>`
+                       🛡️ Delete Post
+                   </button>`
                 : '';
 
             // Read-Only Voting: Disable buttons if post is deleted
@@ -139,6 +133,24 @@ async function initFeed(config) {
                 `;
             }
 
+            // Image display (calculates shredded file notice BEFORE HTML template)
+            const imageDisplayHtml = (post.imagePath === '[REMOVED]')
+                ? `
+                <div style="padding: 3rem 1.5rem; text-align: center; background: rgba(251, 113, 133, 0.05); border: 1px dashed rgba(251, 113, 133, 0.3); border-radius: 6px; margin: 1rem 0;">
+                    <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⚠️</div>
+                    <strong style="color: var(--error);">Media Purged by Administrator</strong>
+                    <p style="color: var(--muted-color); font-size: 0.8rem; margin-top: 0.25rem;">
+                        The image associated with this post was permanently shredded from disk due to a Terms of Service violation.
+                    </p>
+                </div>
+                `
+                : `
+                <div class="meme-img-container">
+                    <img src="${escapeHtml(post.imagePath)}" alt="${escapeHtml(post.title)}" loading="lazy">
+                </div>
+                `;
+
+            // Now assemble clean HTML
             card.innerHTML = `
                 <div class="card-header-layout">
                     ${scoreEdgeHtml}
@@ -153,12 +165,9 @@ async function initFeed(config) {
                         <div class="meme-meta">Posted by <strong>${escapeHtml(post.author)}</strong> • ${timeStr}</div>
                         ${justificationBox}
                     </div>
-                    
                 </div>
 
-                <div class="meme-img-container">
-                    <img src="${escapeHtml(post.imagePath)}" alt="${escapeHtml(post.title)}" loading="lazy">
-                </div>
+                ${imageDisplayHtml}
 
                 <div class="card-bottom-tags">
                     ${tagsHtml}
@@ -179,16 +188,17 @@ async function initFeed(config) {
                 </div>
 
                 <div class="card-actions-bar">
-    ${adminDeleteBtnHtml}
-    <button type="button" class="btn-share" data-id="${post.id}">
-        🔗 Share Link
-    </button>
-</div>
+                    ${adminDeleteBtnHtml}
+                    <button type="button" class="btn-share" data-id="${post.id}">
+                        🔗 Share Link
+                    </button>
+                </div>
             `;
 
             feedContainer.appendChild(card);
         });
 
+        // 3. Attach Admin Delete Listeners
         document.querySelectorAll('.btn-admin-delete').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const postId = btn.dataset.id;
@@ -196,16 +206,14 @@ async function initFeed(config) {
                 let reason = "";
 
                 if (isPromoted) {
-                    // Main feed -> Mandatory justification!
                     reason = prompt("MAIN FEED REMOVAL: Please enter the mandatory justification reason (visible to users):");
-                    if (reason === null) return; // Cancelled
+                    if (reason === null) return;
                     if (reason.trim() === "") {
                         alert("Error: A justification reason is mandatory when removing posts from the Main feed.");
                         return;
                     }
                 } else {
-                    // Waiting room -> No reason required
-                    if (!confirm("Remove this post from Waiting Room")) return;
+                    if (!confirm("Remove this post from Waiting Room?")) return;
                 }
 
                 btn.disabled = true;
@@ -220,10 +228,8 @@ async function initFeed(config) {
 
                     if (res.ok) {
                         if (config.autoOpenComments) {
-                            // If on single post view /posts/{id}, reload to show the [DELETED] read-only banner!
                             window.location.reload();
                         } else {
-                            // On feed, remove card smoothly
                             const card = document.getElementById(`post-${postId}`);
                             if (card) card.remove();
                         }
@@ -241,11 +247,11 @@ async function initFeed(config) {
             });
         });
 
-        // Attach vote events
+        // 4. Attach Vote Events
         document.querySelectorAll('.up-btn').forEach(btn => btn.addEventListener('click', () => handleVote(btn.dataset.id, 1)));
         document.querySelectorAll('.down-btn').forEach(btn => btn.addEventListener('click', () => handleVote(btn.dataset.id, -1)));
 
-        // Toggle Comments View
+        // 5. Toggle Comments View
         document.querySelectorAll('.btn-toggle-comments').forEach(btn => {
             btn.addEventListener('click', () => {
                 const postId = btn.dataset.id;
@@ -261,7 +267,7 @@ async function initFeed(config) {
             });
         });
 
-        // Submit Comment
+        // 6. Submit Comment
         document.querySelectorAll('.comment-form').forEach(form => {
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
@@ -298,6 +304,7 @@ async function initFeed(config) {
             });
         });
 
+        // 7. Share Link
         document.querySelectorAll('.btn-share').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const postId = btn.dataset.id;
@@ -409,7 +416,7 @@ async function loadComments(postId) {
                 try {
                     const delRes = await fetch(`/api/comments/${commentId}`, { method: 'DELETE' });
                     if (delRes.ok) {
-                        loadComments(postId); // Refresh comments smoothly
+                        loadComments(postId);
                     } else {
                         alert(await delRes.text() || "Failed to delete comment.");
                     }

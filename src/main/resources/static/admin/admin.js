@@ -198,19 +198,52 @@ document.addEventListener('DOMContentLoaded', async () => {
                     ? escapeHtml(p.adminJustification)
                     : '<span style="color: var(--muted-color); font-style: italic;">No reason (Owner / Waiting)</span>';
 
+                const isImagePurged = p.imagePath === '[REMOVED]';
+                const purgeBtnHtml = isImagePurged
+                    ? '<span style="color: var(--error); font-size: 0.75rem; font-weight: bold;">[File Shredded]</span>'
+                    : `<button type="button" class="btn-revoke btn-purge-image" data-id="${p.id}" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" title="Hard delete file from disk">
+                       🔥 Purge File
+                   </button>`;
+
                 tr.innerHTML = `
-                    <td style="color: var(--muted-color);">#${p.id}</td>
-                    <td><a href="/posts/${p.id}" style="color: var(--primary); text-decoration: none; font-weight: 600;">${escapeHtml(p.title)}</a></td>
-                    <td>${escapeHtml(p.authorEmail)}</td>
-                    <td>${originBadge}</td>
-                    <td style="font-size: 0.8rem;">${reasonText}</td>
-                    <td>
-                        <button type="button" class="btn-share btn-restore-post" data-id="${p.id}" style="color: var(--success); border-color: var(--success);">
-                            ↺ Restore
-                        </button>
-                    </td>
-                `;
+                <td style="color: var(--muted-color);">#${p.id}</td>
+                <td><a href="/posts/${p.id}" style="color: var(--primary); text-decoration: none; font-weight: 600;">${escapeHtml(p.title)}</a></td>
+                <td>${escapeHtml(p.authorEmail)}</td>
+                <td>${originBadge}</td>
+                <td style="font-size: 0.8rem;">${reasonText}</td>
+                <td style="display: flex; gap: 0.4rem; align-items: center;">
+                    <button type="button" class="btn-share btn-restore-post" data-id="${p.id}" style="color: var(--success); border-color: var(--success); padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                        ↺ Restore
+                    </button>
+                    ${purgeBtnHtml}
+                </td>
+            `;
+
                 deletedTbody.appendChild(tr);
+            });
+
+            document.querySelectorAll('.btn-purge-image').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const postId = btn.dataset.id;
+                    if (!confirm("Permanently shred this file from disk? This cannot be undone!")) return;
+
+                    btn.disabled = true;
+                    btn.textContent = "Shredding...";
+
+                    try {
+                        const res = await fetch(`/api/admin/posts/${postId}/image`, { method: 'DELETE' });
+                        if (res.ok) {
+                            loadDeletedPosts();
+                            loadAuditLogs();
+                        } else {
+                            alert(await res.text() || "Failed to purge image.");
+                            btn.disabled = false;
+                        }
+                    } catch (e) {
+                        alert("Network error.");
+                        btn.disabled = false;
+                    }
+                });
             });
 
             document.querySelectorAll('.btn-restore-post').forEach(btn => {
